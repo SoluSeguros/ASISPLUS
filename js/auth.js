@@ -28,6 +28,8 @@ async function initAuth() {
       // La sesión terminó (caducó el token, se invalidó o SIGNED_OUT): limpia
       // timers y estado, no solo al pulsar "Cerrar sesión".
       limpiarSesionLocal();
+      // El próximo ingreso vuelve a mostrar el recorrido guiado (rol consulta).
+      if (typeof olvidarRecorrido === 'function') olvidarRecorrido();
       mostrarLogin();
     }
   });
@@ -48,6 +50,7 @@ function limpiarSesionLocal() {
   if (state.presenceTimer) { clearInterval(state.presenceTimer); state.presenceTimer = null; }
   if (state.conectadosTimer) { clearInterval(state.conectadosTimer); state.conectadosTimer = null; }
   if (els.btnNotif) els.btnNotif.classList.add('hidden');
+  if (typeof detenerRecorrido === 'function') detenerRecorrido(false);
 }
 
 /** Inicia sesión con correo y contraseña. */
@@ -74,6 +77,7 @@ async function iniciarSesion(email, password) {
 
 /** Cierra la sesión actual. */
 async function cerrarSesion() {
+  if (typeof olvidarRecorrido === 'function') olvidarRecorrido();
   await db.auth.signOut();
   limpiarSesionLocal(); // detiene timers y borra el estado en memoria
   clearPreviousData();
@@ -91,9 +95,16 @@ function mostrarApp(user) {
   els.headerUser.classList.remove('hidden');
   els.userEmail.textContent = user && user.email ? user.email : '';
   limpiarUbicacion();
-  cargarPerfil(user);
-  // Si la app se actualizó, contarle al asistente qué cambió.
-  if (typeof initNovedades === 'function') initNovedades();
+  const perfilListo = cargarPerfil(user);
+  // Si la app se actualizó, contarle al asistente qué cambió. Las novedades se
+  // filtran por rol: hay que esperar al perfil, o con state.perfil aún en null
+  // se descartan todas las dirigidas a un rol (casi todas).
+  if (typeof initNovedades === 'function') {
+    Promise.resolve(perfilListo).catch(() => {}).then(() => {
+      // Si mientras tanto cerró sesión o cambió de cuenta, ya no es para él.
+      if (state.perfil && user && state.perfil.id === user.id) initNovedades();
+    });
+  }
 }
 
 /** Muestra la pantalla de inicio de sesión (sin sesión). */

@@ -3444,6 +3444,13 @@ button.danger-soft:hover { background: #fdecec; }
   font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid;
 }
 
+/* La tarjeta ocupa el ancho de la página y no más. Sin esto era un elemento
+   de la cuadrícula sin columnas asignadas: la tabla ancha la estiraba hasta
+   1.300 px, la página entera se desplazaba de lado y, en el celular, el
+   navegador alejaba la vista (y lo fijo, como la barra inferior, se corría).
+   Con min-width: 0 la tabla se desplaza dentro de .cat-tabla-wrap. */
+#segvialCard { grid-column: span 12; min-width: 0; }
+
 /* Tabla */
 .cat-tabla-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; }
 .cat-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -5253,3 +5260,58 @@ body[data-rol="consulta"] :is(
 }
 .rec-nota-cab b { color: #0b2a55; font-size: 12.5px; }
 .rec-nota-txt { font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+
+/* =========================================================================
+   Recorrido guiado (js/recorrido.js) — usuario "Solo consulta".
+   Capas: bloqueo transparente (9993) < hueco de luz (9994) < tarjeta (9996).
+   Quedan por encima de la barra inferior (9990) y por debajo del cargador
+   (9999), que así se ve mientras abre cada módulo.
+   ========================================================================= */
+.rc-bloqueo { position: fixed; inset: 0; z-index: 9993; background: transparent; }
+.rc-hueco {
+  position: fixed;
+  z-index: 9994;
+  pointer-events: none;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px var(--primary-2), 0 0 0 9999px rgba(10, 18, 32, 0.58);
+  /* Sin transición: sigue al objetivo cuadro a cuadro mientras la página se
+     desplaza; con transición se quedaría rezagado. */
+}
+.rc-hueco.rc-sin-objetivo { box-shadow: 0 0 0 9999px rgba(10, 18, 32, 0.58); }
+.rc-card {
+  position: fixed;
+  z-index: 9996;
+  width: min(390px, calc(100vw - 24px));
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(10, 18, 32, 0.35);
+  padding: 14px 16px 14px;
+}
+.rc-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rc-paso { font-size: 12px; font-weight: 700; color: var(--primary); letter-spacing: .02em; }
+.rc-x {
+  background: none; border: none; box-shadow: none; color: var(--muted);
+  font-size: 16px; padding: 4px 8px; min-height: 0; border-radius: 8px;
+}
+.rc-x:hover { background: #f1f5f9; transform: none; filter: none; box-shadow: none; }
+.rc-tit { margin: 6px 0 6px; font-size: 17px; color: #0b2a55; line-height: 1.25; }
+.rc-txt { margin: 0; font-size: 14px; line-height: 1.5; color: #334155; }
+.rc-txt b { color: #0b2a55; }
+.rc-barra { height: 3px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 12px 0 10px; visibility: hidden; }
+.rc-card.rc-en-auto .rc-barra { visibility: visible; }
+.rc-barra-in { height: 100%; width: 0%; background: var(--primary); }
+.rc-pie { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.rc-pie button { padding: 8px 12px; font-size: 13px; min-height: 0; }
+.rc-pie .rc-atras { margin-right: auto; }
+.rc-card.rc-cargando .rc-txt { color: var(--muted); font-style: italic; }
+.rc-card.rc-cargando .rc-pie button:not(.rc-auto) { opacity: .5; pointer-events: none; }
+@media (max-width: 640px) {
+  .rc-card { width: calc(100vw - 24px); }
+  .rc-tit { font-size: 16px; }
+  .rc-txt { font-size: 13.5px; }
+  /* En el celular la app pone los botones a todo el ancho; aquí van en fila. */
+  .rc-card button { width: auto; }
+  .rc-pie { flex-wrap: nowrap; gap: 6px; }
+  .rc-pie button { padding: 9px 10px; white-space: nowrap; }
+  .rc-paso { white-space: nowrap; }
+}

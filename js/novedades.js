@@ -19,9 +19,33 @@
  */
 
 const NOVEDADES_KEY = 'asisplus-novedades-vista';
+// Máximo de versiones que se muestran juntas en el aviso al entrar.
+const NOVEDADES_MAX_AVISO = 3;
 
 // De la más nueva a la más vieja.
 const NOVEDADES = [
+  {
+    version: '2.40.0',
+    titulo: 'Recorrido guiado para mostrar la plataforma',
+    roles: ['admin'],
+    puntos: [
+      {
+        icono: '🎬',
+        titulo: 'El usuario de solo consulta entra con un recorrido',
+        texto: 'Al entrar, el usuario <b>Solo consulta</b> ve un recorrido guiado que abre cada módulo con los datos reales: bandeja, ficha de un caso, casos por categoría, dashboard, registros, parque, reclamaciones y contratos. Avanza con <b>Siguiente</b> o solo, con <b>▶ Automático</b>.'
+      },
+      {
+        icono: '🔁',
+        titulo: 'Se puede repetir',
+        texto: 'Sale una vez cada vez que se inicia sesión. Para verlo de nuevo, está la tarjeta <b>Recorrido guiado</b> en su panel.'
+      },
+      {
+        icono: '🛠️',
+        titulo: 'Dos arreglos',
+        texto: '<b>Casos por categoría</b> ya no se sale de la pantalla: la tabla se desplaza dentro de su recuadro. Y este aviso de novedades vuelve a salir solo al entrar; antes casi nunca aparecía.'
+      }
+    ]
+  },
   {
     version: '2.39.0',
     titulo: 'Usuarios de solo consulta',
@@ -830,7 +854,10 @@ function novedadesPendientes() {
   // (si esa fuera de otro rol, se quedaría sin ver ninguna).
   const mias = NOVEDADES.filter(esParaMiRol);
   if (!vista) return mias.slice(0, 1);
-  return mias.filter(n => compararVersiones(n.version, vista) > 0);
+  // A quien llevaba mucho sin entrar no se le echa encima todo lo acumulado:
+  // con las más recientes basta (la lista va de la más nueva a la más vieja).
+  return mias.filter(n => compararVersiones(n.version, vista) > 0)
+    .slice(0, NOVEDADES_MAX_AVISO);
 }
 
 /** ¿Esta novedad le toca al rol de quien está usando la app ahora? */
@@ -897,6 +924,9 @@ function cerrarNovedades() {
  * pantalla de inicio de sesión: allí no hay a quién contárselo).
  */
 function initNovedades() {
+  // "Solo consulta" entra con el recorrido guiado (recorrido.js), que ya le
+  // presenta la plataforma: un aviso de cambios encima sólo estorbaría.
+  if (typeof state !== 'undefined' && state.perfil && state.perfil.rol === 'consulta') return;
   const pendientes = novedadesPendientes();
   if (!pendientes.length) return;
   // Un respiro para que el aviso no compita con la carga de la bandeja.

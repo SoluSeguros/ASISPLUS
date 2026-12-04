@@ -270,6 +270,8 @@ function aplicarRol() {
   if (rol === 'asistente' || esArea) abrirBandeja();
   // La empresa aterriza directo en su portal aislado (sin bandeja, sin menú).
   if (rol === 'empresa') abrirEmpresaPortal();
+  // "Solo consulta" es para mostrar la plataforma: al entrar, recorrido guiado.
+  if (typeof prepararRecorrido === 'function') prepararRecorrido(rol);
 }
 
 /* ------------------------------------------------------------------ *
