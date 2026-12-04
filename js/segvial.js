@@ -367,7 +367,7 @@ function svTabCardHTML(f) {
       ${seg ? `<span class="sv-tc-seg">${escSv(seg)}</span>` : ''}
       ${aud ? `<span class="sv-tc-aud">📅 ${escSv(aud)}</span>` : ''}
     </div>
-    <select class="sv-asig-select" data-idx="${f._idx}" title="Asignar responsable de Seguridad Vial">${opts}</select>
+    <select class="sv-asig-select" data-idx="${f._idx}" title="Asignar responsable de Seguridad Vial"${(typeof esSoloConsulta === 'function' && esSoloConsulta()) ? ' disabled' : ''}>${opts}</select>
   </div>`;
 }
 
@@ -907,6 +907,12 @@ function abrirModalCaso(caso) {
   card.querySelector('#catModalX').addEventListener('click', cerrarModalCaso);
   card.querySelector('#catModalCerrar').addEventListener('click', cerrarModalCaso);
   card.querySelector('#catModalAbrir').addEventListener('click', () => abrirInformeCompleto(caso));
+  // Solo consulta: la gestión se ve completa, pero no se edita (Guardar y
+  // Adjuntar los oculta el CSS).
+  if (typeof esSoloConsulta === 'function' && esSoloConsulta()) {
+    card.querySelectorAll('.cat-g-grupo input, .cat-g-grupo select, .cat-g-grupo textarea')
+      .forEach(el => { el.disabled = true; });
+  }
 
   const btnG = card.querySelector('#catModalGuardar');
   if (btnG) {

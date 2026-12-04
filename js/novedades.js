@@ -23,6 +23,23 @@ const NOVEDADES_KEY = 'asisplus-novedades-vista';
 // De la más nueva a la más vieja.
 const NOVEDADES = [
   {
+    version: '2.39.0',
+    titulo: 'Usuarios de solo consulta',
+    roles: ['admin'],
+    puntos: [
+      {
+        icono: '👁️',
+        titulo: 'Un rol nuevo: Solo consulta',
+        texto: 'En <b>Gestión de usuarios</b> ya pueden crear usuarios con el rol <b>Solo consulta</b>. Ven todo lo que ve el administrador: la bandeja con todos los casos y sus fichas, el dashboard, los registros, el parque, Seguridad Vial, Reclamaciones y los contratos.'
+      },
+      {
+        icono: '🔒',
+        titulo: 'Ven, pero no tocan',
+        texto: 'No pueden crear, editar, asignar, adjuntar ni borrar nada, ni firmar contratos. Tampoco ven la gestión de usuarios ni la de servicios. La base de datos les rechaza cualquier cambio, así que aunque algo se viera como un botón, no pasaría nada.'
+      }
+    ]
+  },
+  {
     version: '2.38.0',
     titulo: 'Los siniestros, a Excel y en orden',
     roles: ['empresa', 'admin'],

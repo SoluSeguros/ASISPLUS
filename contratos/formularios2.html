@@ -1866,10 +1866,33 @@ function requireAuth() {
   return true;
 }
 
+// Rol "consulta" de ASIS PLUS: ve los contratos guardados, pero no crea ni
+// firma. La base de datos tampoco se lo permite; aquí se le explica en vez de
+// dejarlo llenar un formulario que no podrá guardar.
+async function bloquearSiSoloConsulta() {
+  if (!currentUser) return false;
+  try {
+    const { data } = await sb.from("perfiles").select("rol").eq("id", currentUser.id).maybeSingle();
+    if (!(data && data.rol === "consulta")) return false;
+  } catch (_) { return false; }
+  const main = document.querySelector("main.app");
+  if (main) {
+    main.innerHTML = `<section class="card panel" style="max-width:640px;margin:40px auto;text-align:center;">
+      <h1>👁️ Solo consulta</h1>
+      <p class="sub">Este usuario puede ver los contratos guardados, pero no crearlos ni firmarlos.</p>
+      <p><a href="casos.html" style="font-weight:800;">📂 Ver los contratos guardados</a></p>
+    </section>`;
+  }
+  const banner = document.getElementById("refirmaBanner");
+  if (banner) banner.classList.add("hidden");
+  return true;
+}
+
 async function initAuth() {
   const { data } = await sb.auth.getSession();
   currentUser = data?.session?.user || null;
   updateAuthStatus();
+  if (await bloquearSiSoloConsulta()) return;
   sb.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user || null;
     updateAuthStatus();

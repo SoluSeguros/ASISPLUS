@@ -407,6 +407,17 @@ let allItems = [];
 let currentUser = null;
 let modoFallback = false;
 let tipoSeleccionado = "";
+// Rol "consulta" de ASIS PLUS: ve los contratos y sus PDF, pero no firma ni
+// crea (la base de datos tampoco se lo permite).
+let soloConsulta = false;
+async function leerRol() {
+  soloConsulta = false;
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from("perfiles").select("rol").eq("id", currentUser.id).maybeSingle();
+    soloConsulta = !!(data && data.rol === "consulta");
+  } catch (_) { /* sin rol: se deja como está */ }
+}
 
 const TIPO_STORAGE_KEY = "solucontratos:tipo-visor";
 
@@ -415,6 +426,7 @@ const $ = (id) => document.getElementById(id);
 async function init() {
   const { data } = await sb.auth.getSession();
   currentUser = data?.session?.user || null;
+  await leerRol();
   // Recuperar tipo previo si existe
   try { tipoSeleccionado = sessionStorage.getItem(TIPO_STORAGE_KEY) || ""; } catch (_) {}
   renderAuth();
@@ -428,8 +440,10 @@ async function init() {
       tipoSeleccionado = "";
       try { sessionStorage.removeItem(TIPO_STORAGE_KEY); } catch (_) {}
     }
-    renderAuth();
-    if (currentUser && tipoSeleccionado) cargar();
+    leerRol().then(() => {
+      renderAuth();
+      if (currentUser && tipoSeleccionado) cargar();
+    });
   });
 
   $("search").addEventListener("input", filtrar);
@@ -788,8 +802,8 @@ function renderList(items) {
 
       <div class="actions">
         ${it.path ? `<button class="btn-secondary" onclick="verPDF(${idx})">👁 Ver PDF</button>` : `<button class="btn-secondary" disabled style="opacity:0.5;">Sin PDF</button>`}
-        ${it.path ? `<button class="btn-primary" onclick="descargarPDF(${idx})">⬇ Descargar</button>` : `<button class="btn-warning" onclick="reFirmar(${idx})">✍ Firmar ahora</button>`}
-        ${it.path ? `<button class="btn-warning full" onclick="reFirmar(${idx})">📋 Crear nuevo contrato con estos datos</button>` : ""}
+        ${it.path ? `<button class="btn-primary" onclick="descargarPDF(${idx})">⬇ Descargar</button>` : (soloConsulta ? "" : `<button class="btn-warning" onclick="reFirmar(${idx})">✍ Firmar ahora</button>`)}
+        ${it.path && !soloConsulta ? `<button class="btn-warning full" onclick="reFirmar(${idx})">📋 Crear nuevo contrato con estos datos</button>` : ""}
       </div>
     </div>`;
   }).join("");
@@ -822,6 +836,7 @@ async function descargarPDF(i) {
 }
 
 function reFirmar(i) {
+  if (soloConsulta) { alert("Este usuario es de solo consulta: puede ver los contratos, pero no firmarlos ni crearlos."); return; }
   const item = allItems[i];
   const cid = item.caseId.substring(0, 8);
   const tienePdf = Boolean(item.path);

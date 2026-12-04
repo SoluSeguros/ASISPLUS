@@ -4393,6 +4393,21 @@ body[data-rol="admin"] .bn-crear { display: flex; }
 /* La empresa tiene su portal, sin bandeja: "Bandeja" le abría la de los
    asistentes, con sus filtros internos (conciliados, reclamaciones…). */
 body[data-rol="empresa"] #bnBandeja { display: none; }
+/* "Solo consulta": ve todo y no modifica nada. La base de datos le rechaza
+   cualquier cambio y js/supabase.js no deja salir la escritura; aquí solo se
+   quitan de la vista los botones que no le servirían. */
+body[data-rol="consulta"] :is(
+  #btnGuardarDetalle, #btnCheckin, #btnTelefonica, #btnSubirDocRuta,
+  #btnTerceroSi, #btnTerceroNo, #btnAgregarTercero, #btnCancelarEdicionTercero,
+  #btnTomarFoto, #btnElegirFoto, #btnTerceroTomarFoto, #btnTerceroGaleria,
+  #btnCroquisGuardar, #btnLugarImpactoGuardar,
+  #btnRecNueva, #btnRecGuardar, #btnRecEliminar, #btnRecNotaAgregar,
+  #btnInfraNueva, #btnInfraGuardar, #btnInfraEliminar,
+  #btnParqueNuevo, #btnParquePlantilla, #btnParqueImportar,
+  #btnVehNuevo, #btnVehPlantilla, #btnVehImportar, #btnVehNuevoGuardar,
+  #catModalGuardar, #catAdjBtn, .cat-g-adj-del, .sv-bulk,
+  .audio-nota:has(+ .form-actions)
+) { display: none !important; }
 
 @media (max-width: 720px) {
   body[data-rol] .bottom-nav {

@@ -174,6 +174,11 @@ function aplicarRol() {
   els.rolUsuario.textContent = nombreRol(rol);
 
   const esArea = AREA_ROLES.includes(rol);
+  // "Solo consulta": ve todo lo que ve el administrador, sin modificar nada
+  // (ni gestionar usuarios o servicios). La base de datos le rechaza cualquier
+  // cambio; aquí solo se decide qué menús le aparecen.
+  const consulta = rol === 'consulta';
+  const comoAdmin = rol === 'admin' || consulta; // para lo que es solo VER
   const puedeCrear = rol === 'gestor' || rol === 'admin';
   // La bandeja la ven todos los roles internos (el asistente para atender, el
   // gestor para dar seguimiento, las áreas para gestionar sus rutas y el admin
@@ -181,7 +186,7 @@ function aplicarRol() {
   const veBandeja = rol !== 'empresa';
   // Los módulos de análisis (cruce de archivos, dashboard de métricas) son de
   // gestor/admin.
-  const veAnalisis = rol === 'gestor' || rol === 'admin';
+  const veAnalisis = rol === 'gestor' || comoAdmin;
   // El registro completo de siniestros y de terceros lo ven ADEMÁS las áreas.
   // Su bandeja sigue enfocada en lo que les toca atender, pero para gestionar
   // un caso necesitan poder consultar cualquier otro: los antecedentes del
@@ -194,13 +199,13 @@ function aplicarRol() {
   // Módulo Seguridad Vial / Desarrollo de dependencias: el admin y el gestor ven
   // TODAS las rutas; cada área ve solo las suyas.
   if (els.btnMenuSegvial) {
-    els.btnMenuSegvial.classList.toggle('hidden', !(rol === 'admin' || rol === 'gestor' || esArea));
+    els.btnMenuSegvial.classList.toggle('hidden', !(comoAdmin || rol === 'gestor' || esArea));
   }
   // Dashboard de métricas: gestor y admin.
   if (els.btnMenuDashboard) els.btnMenuDashboard.classList.toggle('hidden', !veAnalisis);
   els.btnMenuUsuarios.classList.toggle('hidden', rol !== 'admin');
   // Ver quién está conectado: solo el administrador.
-  if (els.btnMenuConectados) els.btnMenuConectados.classList.toggle('hidden', rol !== 'admin');
+  if (els.btnMenuConectados) els.btnMenuConectados.classList.toggle('hidden', !comoAdmin);
   // Servicios de programación adicionales (qué módulos a pedido existen y quién
   // los tiene): solo el administrador, que es quien los asigna.
   if (els.btnMenuServicios) els.btnMenuServicios.classList.toggle('hidden', rol !== 'admin');
@@ -213,7 +218,7 @@ function aplicarRol() {
   els.btnVerTercerosBD.classList.toggle('hidden', !veRegistros);
   // Los registros de APL son de otra operación (no cruzan con el parque ni con
   // el registro de asistencias): por ahora, solo el administrador.
-  if (els.btnVerAPL) els.btnVerAPL.classList.toggle('hidden', rol !== 'admin');
+  if (els.btnVerAPL) els.btnVerAPL.classList.toggle('hidden', !comoAdmin);
   // El parque queda disponible para gestor/asistente/admin; las áreas se enfocan
   // y la empresa tiene su propio listado restringido en su portal.
   els.btnVerParque.classList.toggle('hidden', esArea || rol === 'empresa');
@@ -222,7 +227,7 @@ function aplicarRol() {
   // El asistente NO abre ese módulo, pero SÍ genera el contrato de conciliación
   // en sitio desde la tarjeta del tercero del caso (ver rolVeContratos en cierre.js).
   if (els.btnMenuContratos) {
-    const veContratos = rol === 'gestor' || rol === 'admin' || esArea;
+    const veContratos = rol === 'gestor' || comoAdmin || esArea;
     els.btnMenuContratos.classList.toggle('hidden', !veContratos);
   }
   // Formulario de Equidad: lo diligencia el ASISTENTE en el sitio. El gestor y
@@ -248,7 +253,8 @@ function aplicarRol() {
     asistente: { t: `Hola${primerNombre ? ', ' + primerNombre : ''}`, s: 'Estos son tus casos asignados para atender en sitio.' },
     reclamaciones: { t: 'Panel de Reclamaciones', s: 'Casos enrutados a reclamación a favor: gestiona el proceso y adjunta soportes.' },
     seguridad_vial: { t: 'Panel de Seguridad Vial', s: 'Casos 2251, lesiones y prejudiciales: audiencias, fallos, reservas y documentación.' },
-    empresa: { t: (state.perfil && state.perfil.empresa) || 'Tu empresa', s: 'Consulta tus vehículos y el historial de tus casos.' }
+    empresa: { t: (state.perfil && state.perfil.empresa) || 'Tu empresa', s: 'Consulta tus vehículos y el historial de tus casos.' },
+    consulta: { t: 'Panel de consulta', s: 'Puedes ver toda la información de la plataforma. Este usuario no crea ni modifica nada.' }
   };
   const info = PORTAL[rol] || { t: 'Panel principal', s: 'Selecciona un módulo para comenzar.' };
   if (els.homeTitulo) els.homeTitulo.textContent = info.t;

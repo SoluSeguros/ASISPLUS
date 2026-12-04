@@ -19,7 +19,9 @@ function json(obj: unknown, status = 200) {
 
 // Roles válidos del sistema (incluye las áreas del desarrollo de dependencias
 // y "empresa": login externo autogestionable de una compañía transportadora).
-const ROLES_VALIDOS = ["gestor", "asistente", "admin", "reclamaciones", "seguridad_vial", "empresa"];
+// "consulta": ve todo como el admin y no modifica nada (la RLS se lo impide,
+// migración 20261204_rol_consulta).
+const ROLES_VALIDOS = ["gestor", "asistente", "admin", "reclamaciones", "seguridad_vial", "empresa", "consulta"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });

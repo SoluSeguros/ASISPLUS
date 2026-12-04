@@ -14,7 +14,8 @@ function nombreRol(rol) {
     asistente: 'Asistente',
     reclamaciones: 'Reclamaciones',
     seguridad_vial: 'Seguridad Vial',
-    empresa: 'Empresa'
+    empresa: 'Empresa',
+    consulta: 'Solo consulta'
   };
   return M[rol] || 'Asistente';
 }
@@ -181,7 +182,8 @@ function renderUsuarios(usuarios) {
     const tdRol = document.createElement('td');
     const sel = document.createElement('select');
     [['gestor', 'Gestor de casos'], ['asistente', 'Asistente'], ['admin', 'Administrador'],
-     ['reclamaciones', 'Reclamaciones'], ['seguridad_vial', 'Seguridad Vial'], ['empresa', 'Empresa']]
+     ['reclamaciones', 'Reclamaciones'], ['seguridad_vial', 'Seguridad Vial'], ['empresa', 'Empresa'],
+     ['consulta', 'Solo consulta']]
       .forEach(([val, txt]) => {
         const o = document.createElement('option');
         o.value = val; o.textContent = txt;
