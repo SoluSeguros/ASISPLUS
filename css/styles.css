@@ -1559,6 +1559,69 @@ input[type="password"]:focus {
 .tercero-pregunta-btns button { width: auto; }
 .tercero-pregunta-btns .secondary.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+/* Letrero de lo OBLIGATORIO (terceros y sus daños): ámbar mientras falta,
+   verde cuando ya quedó registrado. */
+.aviso-obligatorio {
+  padding: 10px 12px;
+  border: 1px solid #f5c26b;
+  border-left: 4px solid var(--warning);
+  border-radius: 10px;
+  background: #fff8eb;
+  color: #7c4a03;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.aviso-obligatorio.ok {
+  border-color: #a7e3c4;
+  border-left-color: #16a34a;
+  background: #effaf4;
+  color: #14532d;
+}
+.tercero-pregunta .aviso-obligatorio { flex-basis: 100%; }
+.tercero-seccion .aviso-obligatorio { margin-bottom: 12px; }
+.obligatorio-tag {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fde7c2;
+  color: #7c4a03;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.tercero-seccion-danos { border-color: #f5c26b; }
+
+/* Partes afectadas del vehículo del tercero: botones que se marcan */
+.terc-partes { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.terc-partes .terc-parte {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.terc-partes .terc-parte.activa {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* Tarjeta de un tercero al que le faltan los daños */
+.tercero-falta-danos {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff8eb;
+  border: 1px solid #f5c26b;
+  color: #7c4a03;
+  font-size: 12.5px;
+}
+
 /* ---- Formulario completo del tercero ---- */
 .tercero-form { display: grid; gap: 4px; }
 
@@ -4413,6 +4476,7 @@ body[data-rol="consulta"] :is(
   #btnParqueNuevo, #btnParquePlantilla, #btnParqueImportar,
   #btnVehNuevo, #btnVehPlantilla, #btnVehImportar, #btnVehNuevoGuardar,
   #catModalGuardar, #catAdjBtn, .cat-g-adj-del, .sv-bulk,
+  #tercerosAviso, .tercero-falta-danos,
   .audio-nota:has(+ .form-actions)
 ) { display: none !important; }
 

@@ -662,6 +662,11 @@ const CHECKLIST_CASO = [
   { etiqueta: 'Descripción de daños', ok: d => !!String(d['DESCRIPCION DAÑOS EMPRESA'] || '').trim() },
   { etiqueta: 'Lesionados', ok: d => !!String(d['LESIONADOS'] || '').trim() },
   { etiqueta: 'Al menos una foto del sitio', ok: d => Array.isArray(d['FOTOS SITIO']) && d['FOTOS SITIO'].length > 0 },
+  // Obligatorio desde v2.41.0: cada tercero con sus daños, o «No hubo
+  // terceros». `noBajaAsistido`: a un caso que ya estaba "Asistido" no se le
+  // quita ese estado por este ítem (ver calcularEstadoAuto).
+  { etiqueta: 'Terceros con sus daños (o «No hubo terceros»)', noBajaAsistido: true,
+    ok: d => ['SI', 'NO'].includes(String(d['HUBO TERCEROS'] || '').trim().toUpperCase()) },
   // Evidencia OPCIONAL: se muestra y se marca cuando está, pero no cuenta para
   // el avance ni impide que el caso llegue a "Asistido". El croquis y el dibujo
   // del IPAT no siempre se pueden levantar en sitio.
@@ -694,6 +699,10 @@ function calcularEstadoAuto(caso, datos) {
   if (!geo && !tel) return caso.asignado_a ? 'ASIGNADO' : 'REPORTADO';
   const { total, hechos } = completitudCaso(datos);
   if (hechos >= total) return 'ASISTIDO';   // completó todo → caso asistido
+  // Un requisito que se agregó después (noBajaAsistido) no le quita el
+  // "Asistido" a un caso que ya lo tenía: solo se exige a los que no llegan.
+  if (caso.estado === 'ASISTIDO' &&
+      CHECKLIST_CASO.every(it => it.opcional || it.noBajaAsistido || it.ok(d))) return 'ASISTIDO';
   if (tel) return 'TELEFONICA';             // atención telefónica en curso
   if (hechos > 1) return 'EN_PROCESO';       // llegó y va llenando
   return 'EN_SITIO';                         // recién llegó (solo el GPS)
@@ -2717,6 +2726,8 @@ async function guardarDetalleCaso() {
   } catch (_) { /* sin conexión: usa la copia local */ }
 
   const datos = Object.assign({}, base);
+  // «¿Hubo terceros?» al día con los terceros cargados (se guarda abajo con el resto).
+  sincronizarHuboTerceros();
   // Todos los campos editables de la tarjeta (incluye daños, versiones escritas).
   els.casoDetalleCard.querySelectorAll('.campo-caso').forEach(inp => {
     datos[inp.dataset.campo] = inp.value.trim();
@@ -2818,6 +2829,107 @@ async function guardarDetalleCaso() {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ *  «¿Hubo terceros?» y daños de terceros: OBLIGATORIO (v2.41.0)
+ *
+ *  Cada caso debe decir si hubo terceros. Si los hubo, cada uno lleva sus
+ *  daños («No tuvo daños» también vale como respuesta); si no, el asistente
+ *  toca «No hubo terceros». Queda en datos['HUBO TERCEROS'] (SI / NO / vacío)
+ *  y es un ítem de la lista de chequeo para llegar a "Asistido".
+ * ------------------------------------------------------------------ */
+
+// Terceros del caso abierto: cuántos hay y a cuántos les faltan los daños.
+// null = todavía no se sabe (cargando, o sin señal).
+let _tercerosCaso = null;
+
+/** ¿El tercero ya tiene sus daños registrados (aunque sea «No tuvo daños»)? */
+function terceroTieneDanos(t) {
+  return ['SI', 'NO'].includes(String((t || {})['TERCERO TUVO DAÑOS'] || '').trim().toUpperCase());
+}
+
+/** Anota los terceros recién cargados y actualiza el campo y el letrero. */
+function resumirTercerosCaso(key, lista) {
+  _tercerosCaso = { key, n: lista.length, faltan: lista.filter(t => !terceroTieneDanos(t)).length };
+  sincronizarHuboTerceros();
+  pintarAvisoTerceros();
+}
+
+/**
+ * Pone «HUBO TERCEROS» de acuerdo con los terceros registrados:
+ *   con terceros, todos con sus daños → SI
+ *   con terceros a los que les faltan los daños → vacío (pendiente)
+ *   sin terceros → se respeta el «NO» que marcó el asistente
+ * Solo cambia el campo del formulario: lo sube el autoguardado o «Guardar
+ * cambios», como a cualquier otro campo. Abrir un caso no escribe nada.
+ */
+function sincronizarHuboTerceros() {
+  const inp = els.detalleHuboTerceros, r = _tercerosCaso, caso = state.casoActual;
+  if (!inp || !r || !caso || r.key !== caso.key) return false;
+  let v = inp.value;
+  if (r.n > 0) v = r.faltan ? '' : 'SI';
+  else if (v === 'SI') v = '';   // ya no quedan terceros: hay que volver a responder
+  if (v === inp.value) return false;
+  inp.value = v;
+  return true;
+}
+
+/** Que el autoguardado suba el «HUBO TERCEROS» actual (tras una acción del usuario). */
+function avisarHuboTerceros() {
+  const inp = els.detalleHuboTerceros;
+  if (inp && !inp.disabled) inp.dispatchEvent(new Event('change', { bubbles: true }));
+  pintarAvisoTerceros();
+}
+
+/**
+ * Botón «No hubo terceros»: queda registrado en el caso. Devuelve false (y no
+ * marca nada) si el caso ya tiene terceros: ahí lo que falta es su información.
+ */
+function marcarNoHuboTerceros() {
+  const inp = els.detalleHuboTerceros;
+  const r = _tercerosCaso;
+  if (r && r.n > 0) {
+    showStatus(`Este caso ya tiene ${r.n} tercero(s) registrado(s). «No hubo terceros» solo aplica cuando no hay ninguno.`, 'error');
+    return false;
+  }
+  if (!inp || inp.disabled) return true;   // caso bloqueado: solo se oculta el formulario
+  if (inp.value !== 'NO') {
+    inp.value = 'NO';
+    avisarHuboTerceros();
+  }
+  return true;
+}
+
+/** El letrero obligatorio bajo «¿Deseas agregar un tercero?», según cómo va. */
+function pintarAvisoTerceros() {
+  const av = els.tercerosAviso;
+  if (!av) return;
+  const r = _tercerosCaso;
+  const v = els.detalleHuboTerceros ? els.detalleHuboTerceros.value : '';
+  let ok = false;
+  let html = '⚠️ <b>Obligatorio:</b> registra cada tercero con sus daños. Si no hubo terceros, toca <b>«No hubo terceros»</b>.';
+  if (r && r.n > 0 && r.faltan) {
+    html = `⚠️ <b>Falta registrar los daños de ${r.faltan === 1 ? '1 tercero' : r.faltan + ' terceros'}.</b> ` +
+      'Toca «✏️ Editar tercero» y llena «Daños del tercero»: es obligatorio, aunque no haya tenido daños.';
+  } else if (r && r.n > 0) {
+    ok = true;
+    html = '✅ Terceros registrados con sus daños.';
+  } else if (v === 'NO') {
+    ok = true;
+    html = '✅ Quedó registrado que <b>no hubo terceros</b>.';
+  }
+  av.innerHTML = html;
+  av.classList.toggle('ok', ok);
+  if (els.btnTerceroNo) els.btnTerceroNo.classList.toggle('active', v === 'NO' && !(r && r.n > 0));
+}
+
+/** Aviso en la tarjeta de un tercero al que le faltan los daños. */
+function marcarTerceroSinDanos(card) {
+  const av = document.createElement('div');
+  av.className = 'tercero-falta-danos';
+  av.innerHTML = '⚠️ <b>Faltan sus daños</b> (obligatorio): toca «✏️ Editar tercero».';
+  card.insertBefore(av, card.children[1] || null);
+}
+
 /** Carga los terceros del caso y los muestra como tarjetas (ficha completa). */
 async function cargarTercerosDeCaso(key, caso) {
   caso = caso || state.casoActual;
@@ -2828,6 +2940,8 @@ async function cargarTercerosDeCaso(key, caso) {
   if (els.terceroFormWrap) els.terceroFormWrap.classList.add('hidden');
   if (els.btnTerceroSi) els.btnTerceroSi.classList.remove('active');
   if (els.btnTerceroNo) els.btnTerceroNo.classList.remove('active');
+  _tercerosCaso = null;
+  pintarAvisoTerceros();
 
   // Borrador: sus terceros viven en el dispositivo (aún no están en el servidor).
   if (caso && caso._borrador) {
@@ -2835,12 +2949,14 @@ async function cargarTercerosDeCaso(key, caso) {
     const locales = (b && Array.isArray(b.terceros)) ? b.terceros : [];
     cont.innerHTML = '';
     els.tercerosCasoTit.textContent = `Terceros del caso (${locales.length})`;
+    resumirTercerosCaso(key, locales.map(t => t.datos || {}));
     if (!locales.length) {
       cont.innerHTML = '<div class="tercero-estado">Sin terceros aún. Agrégalos abajo: se guardan en el dispositivo y subirán con el caso.</div>';
       return;
     }
     locales.forEach((t, i) => {
       const card = construirTerceroCard(t.datos || {}, i);
+      if (!terceroTieneDanos(t.datos)) marcarTerceroSinDanos(card);
       cont.appendChild(card);
       try { agregarEvidenciaTerceroCard(card, t.datos || {}); } catch (_) { /* sin señal */ }
       if (typeof editarTerceroEnForm === 'function') {
@@ -2865,6 +2981,7 @@ async function cargarTercerosDeCaso(key, caso) {
     if (error) throw error;
 
     cont.innerHTML = '';
+    resumirTercerosCaso(key, data.map(t => t.datos || {}));
     if (!data.length) {
       els.tercerosCasoTit.textContent = 'Terceros del caso (0)';
       cont.innerHTML = '<div class="tercero-estado">Sin terceros registrados. Si el siniestro tuvo terceros involucrados, agrégalos abajo.</div>';
@@ -2879,6 +2996,7 @@ async function cargarTercerosDeCaso(key, caso) {
       : undefined;
     data.forEach((t, i) => {
       const card = construirTerceroCard(t.datos || {}, i);
+      if (!terceroTieneDanos(t.datos)) marcarTerceroSinDanos(card);
       cont.appendChild(card);
       agregarEvidenciaTerceroCard(card, t.datos || {});
       // Acción de editar este tercero dentro del formulario.
@@ -2936,6 +3054,11 @@ function initVersionesToggle() {
 function cargarVersionesCaso(caso) {
   const d = caso.datos || {};
   if (els.detalleDanos) els.detalleDanos.value = d['DESCRIPCION DAÑOS EMPRESA'] || '';
+  // «¿Hubo terceros?»: lo que ya estaba guardado. cargarTercerosDeCaso lo
+  // ajusta después a los terceros que de verdad tiene el caso.
+  if (els.detalleHuboTerceros) els.detalleHuboTerceros.value = String(d['HUBO TERCEROS'] || '').trim().toUpperCase();
+  _tercerosCaso = null;
+  pintarAvisoTerceros();
   CASO_VERSIONES.forEach(campo => {
     const w = document.querySelector(`.version-widget[data-campo="${campo}"]`);
     if (!w) return;

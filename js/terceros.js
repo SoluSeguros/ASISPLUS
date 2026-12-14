@@ -44,6 +44,44 @@ const TERCERO_CATEGORIAS = {
   'OTRO':                        { persona: true, lesion: true, veh: true, motor: true }
 };
 
+// Partes que se pueden marcar como dañadas, según el vehículo del tercero.
+// El orden de la lista es el orden en que se guardan (no el de los toques).
+const TERCERO_PARTES = {
+  carro: ['Frontal', 'Trasera', 'Lateral izquierdo', 'Lateral derecho', 'Techo', 'Vidrios',
+          'Luces', 'Espejos', 'Llantas / rines', 'Motor'],
+  moto:  ['Frontal', 'Trasera', 'Lateral izquierdo', 'Lateral derecho', 'Tanque', 'Manubrio',
+          'Luces', 'Espejos', 'Llantas / rines', 'Motor'],
+  bici:  ['Marco', 'Llantas / rines', 'Manubrio', 'Frenos', 'Pedales / cadena', 'Sillín']
+};
+
+/** Las partes a ofrecer para este tipo de tercero ([] = no tiene vehículo). */
+function partesParaTipo(tipo) {
+  if (tipo === 'CICLISTA') return TERCERO_PARTES.bici;
+  if (tipo === 'MOTOCICLISTA') return TERCERO_PARTES.moto;
+  const cfg = TERCERO_CATEGORIAS[tipo];
+  return (cfg && cfg.veh) ? TERCERO_PARTES.carro : [];
+}
+
+/**
+ * Los daños de un tercero en una frase (para el formato de Equidad y los
+ * resúmenes). Lee también el «daño a bien» de las propiedades y lo que se
+ * registró antes de que existiera esta sección.
+ */
+function textoDanosTercero(t) {
+  t = t || {};
+  if (String(t['TERCERO TUVO DAÑOS'] || '').trim().toUpperCase() === 'NO') return 'Sin daños.';
+  const desc = String(t['DESCRIPCION DAÑOS TERCERO'] || t['DESCRIPCION DEL DAÑO A BIEN'] || '').trim();
+  const partes = String(t['PARTES AFECTADAS TERCERO'] || '').trim();
+  const grav = String(t['GRAVEDAD DAÑOS TERCERO'] || '').trim();
+  const quedo = String(t['VEHICULO TERCERO QUEDO'] || '').trim();
+  const trozos = [];
+  if (desc) trozos.push(desc.replace(/[.\s]+$/, '') + '.');
+  if (partes) trozos.push(`Partes: ${partes}.`);
+  if (grav) trozos.push(`Gravedad: ${grav.toLowerCase()}.`);
+  if (quedo === 'NECESITÓ GRÚA') trozos.push('Necesitó grúa.');
+  return trozos.join(' ');
+}
+
 // Fotos libres del tercero (estilo formulario de asistencias). Cada ítem:
 //   { blob, previewUrl, desc }            → foto nueva aún sin subir
 //   { ruta, previewUrl, desc, existente } → foto ya guardada (modo edición)
@@ -90,10 +128,17 @@ function initTerceros() {
   if (els.terTieneLesion) els.terTieneLesion.addEventListener('change', adaptarLesionTercero);
   if (els.terTipoConciliacion) els.terTipoConciliacion.addEventListener('change', adaptarConciliacionTercero);
   if (els.terEsMenor) els.terEsMenor.addEventListener('change', adaptarMenorTercero);
+  if (els.terTuvoDanos) els.terTuvoDanos.addEventListener('change', adaptarDanosTercero);
+  if (els.terPartes) els.terPartes.addEventListener('click', alternarParteTercero);
   els.formTercero.addEventListener('submit', guardarTerceroCompleto);
   // Pregunta guía: mostrar u ocultar el formulario del tercero.
   els.btnTerceroSi.addEventListener('click', () => { limpiarFormTercero(); mostrarFormTercero(true); });
-  els.btnTerceroNo.addEventListener('click', () => mostrarFormTercero(false));
+  // «No hubo terceros» queda guardado en el caso (es obligatorio responder).
+  // Si el caso ya tiene terceros, no se marca y el formulario queda como está.
+  els.btnTerceroNo.addEventListener('click', () => {
+    if (typeof marcarNoHuboTerceros === 'function' && !marcarNoHuboTerceros()) return;
+    mostrarFormTercero(false);
+  });
   if (els.btnCancelarEdicionTercero) {
     els.btnCancelarEdicionTercero.addEventListener('click', () => {
       limpiarFormTercero();
@@ -137,6 +182,7 @@ function editarTerceroEnForm(idRegistro, datos) {
   adaptarLesionTercero(); // refleja si tenía lesión (muestra/oculta el tipo)
   adaptarConciliacionTercero(); // refleja si concilió (muestra/oculta detalles)
   adaptarMenorTercero(); // refleja si es menor (muestra/oculta al representante)
+  adaptarDanosTercero(); // refleja sus daños (y marca las partes guardadas)
 
   // Modo edición: título, botón y aviso de evidencia.
   if (els.terceroFormTitulo) els.terceroFormTitulo.textContent = '✏️ Editar tercero';
@@ -250,6 +296,109 @@ function adaptarFormTercero() {
   // nuevo tipo ocultó la sección de lesión: así no queda un required oculto que
   // bloquee el guardado en silencio.
   adaptarLesionTercero();
+  adaptarDanosTercero();
+}
+
+/**
+ * Sección «Daños del tercero» (OBLIGATORIA en todos los tipos). Se pregunta
+ * según qué es el tercero; con «Sí» se abren el detalle y la descripción, que
+ * entonces también es obligatoria. En una propiedad la descripción ya existe
+ * arriba («Descripción del daño»): esa es la que se exige, no se pide dos veces.
+ */
+function adaptarDanosTercero() {
+  if (!els.terTuvoDanos || !els.terDanosDetalle) return;
+  const tipo = els.terTipo.value;
+  const cfg = TERCERO_CATEGORIAS[tipo] || { persona: true, lesion: true };
+  const esProp = tipo === 'DAÑO A PROPIEDAD / INMUEBLE';
+  const esAnimal = tipo === 'SEMOVIENTE / ANIMAL';
+  const tuvo = els.terTuvoDanos.value === 'SI';
+
+  let pregunta = '¿El tercero tuvo daños materiales? *';
+  let ayuda = 'Celular, gafas, ropa u otras pertenencias. Las lesiones van en «Lesiones».';
+  let descPh = 'Ej.: celular con la pantalla rota, gafas partidas';
+  if (esProp) {
+    pregunta = '¿El bien tuvo daños? *';
+    ayuda = 'Si tuvo, descríbelos arriba en «Descripción del daño».';
+  } else if (esAnimal) {
+    pregunta = '¿El animal tuvo daños o lesiones? *';
+    ayuda = 'Lo que le pasó al animal o a lo que llevaba (collar, carreta…).';
+    descPh = 'Ej.: herida en la pata trasera derecha';
+  } else if (cfg.veh) {
+    pregunta = tipo === 'CICLISTA' ? '¿La bicicleta del tercero tuvo daños? *'
+      : tipo === 'MOTOCICLISTA' ? '¿La moto del tercero tuvo daños? *'
+      : '¿El vehículo del tercero tuvo daños? *';
+    ayuda = 'Si no tuvo ninguno, marca «No tuvo daños».';
+    descPh = 'Ej.: bómper delantero partido, farola derecha rota, puerta abollada';
+  }
+  if (els.terTuvoDanosLbl) els.terTuvoDanosLbl.textContent = pregunta;
+  if (els.terTuvoDanosHint) els.terTuvoDanosHint.textContent = ayuda;
+  if (els.terDescDanos) els.terDescDanos.placeholder = descPh;
+
+  els.terDanosDetalle.classList.toggle('hidden', !tuvo);
+  const partes = partesParaTipo(tipo);
+  if (els.terPartesCampo) els.terPartesCampo.classList.toggle('hidden', !partes.length);
+  // «¿Necesitó grúa?» solo tiene sentido en vehículos con motor (no en una bici).
+  if (els.terQuedoCampo) els.terQuedoCampo.classList.toggle('hidden', !cfg.motor);
+  if (els.terDescDanosCampo) els.terDescDanosCampo.classList.toggle('hidden', esProp);
+  // 'required' solo en lo que se ve (un required oculto bloquea el envío sin avisar).
+  if (els.terDescDanos) els.terDescDanos.required = tuvo && !esProp;
+  if (els.terDescBien) els.terDescBien.required = tuvo && esProp;
+  pintarPartesTercero(partes);
+}
+
+/** Las partes marcadas, tal como están en el campo oculto. */
+function partesMarcadasTercero() {
+  return String((els.terPartesValor && els.terPartesValor.value) || '')
+    .split(',').map(s => s.trim()).filter(Boolean);
+}
+
+/** Pinta los botones de partes; solo deja marcadas las que existen para el tipo. */
+function pintarPartesTercero(partes) {
+  const cont = els.terPartes, inp = els.terPartesValor;
+  if (!cont || !inp) return;
+  partes = partes || partesParaTipo(els.terTipo.value);
+  const marcadas = partesMarcadasTercero().filter(p => partes.includes(p));
+  inp.value = marcadas.join(', ');
+  cont.innerHTML = partes.map(p => {
+    const on = marcadas.includes(p);
+    return `<button type="button" class="terc-parte${on ? ' activa' : ''}" data-parte="${p}" aria-pressed="${on}">${p}</button>`;
+  }).join('');
+}
+
+/** Marca o desmarca una parte (clic en su botón). */
+function alternarParteTercero(e) {
+  const b = e.target.closest('.terc-parte');
+  if (!b || !els.terPartesValor) return;
+  const sel = new Set(partesMarcadasTercero());
+  const p = b.dataset.parte;
+  if (sel.has(p)) sel.delete(p); else sel.add(p);
+  const partes = partesParaTipo(els.terTipo.value);
+  els.terPartesValor.value = partes.filter(x => sel.has(x)).join(', ');
+  pintarPartesTercero(partes);
+}
+
+/** '' si los daños del tercero están completos; si no, qué falta (obligatorio). */
+function faltaDanosTercero() {
+  if (!els.terTuvoDanos) return '';
+  const v = els.terTuvoDanos.value;
+  if (!v) return 'Falta «Daños del tercero»: es obligatorio. Si no tuvo daños, marca «No tuvo daños».';
+  if (v === 'SI') {
+    const esProp = els.terTipo.value === 'DAÑO A PROPIEDAD / INMUEBLE';
+    const desc = esProp ? els.terDescBien : els.terDescDanos;
+    if (desc && !String(desc.value || '').trim()) {
+      return 'Describe los daños del tercero: es obligatorio cuando tuvo daños.';
+    }
+  }
+  return '';
+}
+
+/** Lleva la vista a la sección de daños y pone el cursor en lo que falta. */
+function enfocarDanosTercero() {
+  if (!els.terceroSeccionDanos) return;
+  els.terceroSeccionDanos.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const esProp = els.terTipo.value === 'DAÑO A PROPIEDAD / INMUEBLE';
+  const foco = !els.terTuvoDanos.value ? els.terTuvoDanos : (esProp ? els.terDescBien : els.terDescDanos);
+  if (foco) setTimeout(() => foco.focus(), 300);
 }
 
 /* ---------------- Fotos (captura libre, como el formulario de asistencias) --- */
@@ -461,6 +610,11 @@ async function guardarTerceroCompleto(event, opciones) {
   const nombre = (els.terNombre.value || '').trim();
   if (!nombre) { showStatus('El nombre del tercero es obligatorio.', 'error'); return null; }
 
+  // Los daños del tercero son obligatorios (aunque sea «No tuvo daños»). El
+  // navegador ya lo exige al enviar; esto cubre el guardado desde el contrato.
+  const faltaDanos = faltaDanosTercero();
+  if (faltaDanos) { showStatus(faltaDanos, 'error'); enfocarDanosTercero(); return null; }
+
   // Si aún se están recuperando las fotos ya guardadas (modo edición), esperar:
   // guardar ahora reconstruiría 'FOTOS TERCERO' con la lista a medio poblar y
   // borraría fotos existentes.
@@ -603,6 +757,8 @@ async function guardarTerceroCompleto(event, opciones) {
     limpiarFormTercero();
     mostrarFormTercero(false);
     await cargarTercerosDeCaso(caso.key, caso);
+    // «¿Hubo terceros?» pudo pasar a SI: que el autoguardado lo suba al caso.
+    if (typeof avisarHuboTerceros === 'function') avisarHuboTerceros();
     showStatus(
       encolado
         ? (editando ? 'Cambios del tercero guardados en el dispositivo. Se subirán al reconectar.'
@@ -687,7 +843,9 @@ function leerDatosTerceroForm() {
  * Guarda el tercero y abre su contrato (del tipo elegido arriba), prellenado.
  * El prellenado se arma con lo que hay AHORA en el formulario, así el contrato
  * SIEMPRE abre aunque el guardado en el servidor tarde o falle (se navega igual;
- * el tercero se guarda en segundo plano para conservar su ficha).
+ * el tercero se guarda en segundo plano para conservar su ficha). La única
+ * excepción: si hay nombre (o sea, se va a guardar el tercero) y faltan sus
+ * daños, que son obligatorios, se piden primero y no se sale al contrato.
  */
 async function generarContratoDesdeFormTercero() {
   const caso = state.casoActual;
@@ -709,6 +867,14 @@ async function generarContratoDesdeFormTercero() {
   // conservar su ficha y enlazar el contrato. Si no, se abre el contrato directo.
   const tieneNombre = !!String(datosForm['NOMBRE COMPLETO'] || '').trim();
   if (tieneNombre) {
+    // Guardar el tercero exige sus daños (obligatorio): se piden ANTES de salir
+    // al contrato, porque después ya no se vuelve a este formulario.
+    const faltaDanos = faltaDanosTercero();
+    if (faltaDanos) {
+      showStatus('Antes de generar el contrato: ' + faltaDanos.charAt(0).toLowerCase() + faltaDanos.slice(1), 'error');
+      enfocarDanosTercero();
+      return;
+    }
     try { await guardarTerceroCompleto(null, { silencioso: true }); } catch (_) { /* se navega igual */ }
   }
   // Abre el módulo de contratos SIEMPRE, ya prellenado con lo disponible.
@@ -717,6 +883,8 @@ async function generarContratoDesdeFormTercero() {
 
 function limpiarFormTercero() {
   els.formTercero.reset();
+  // reset() no vacía los <input type="hidden">: las partes se limpian a mano.
+  if (els.terPartesValor) els.terPartesValor.value = '';
   descartarFotosLibres(); // vacía las fotos capturadas (y libera memoria)
   renderFotosTercero();
   TERCERO_FIRMAS.forEach(([col]) => limpiarPadFirma(terceroFirmas[col]));

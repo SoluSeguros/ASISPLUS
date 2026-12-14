@@ -1128,7 +1128,9 @@ const EXCEL_ENCABEZADOS_TERCERO = {
   'PLACA': 'PLACA DEL TERCERO',
   'TIPO DE VEHICULO': 'TIPO DE VEHÍCULO DEL TERCERO',
   'MARCA': 'MARCA DEL VEHÍCULO',
-  'COLOR': 'COLOR DEL VEHÍCULO'
+  'COLOR': 'COLOR DEL VEHÍCULO',
+  'TERCERO TUVO DAÑOS': '¿EL TERCERO TUVO DAÑOS?',
+  'DESCRIPCION DAÑOS TERCERO': 'DAÑOS DEL TERCERO'
 };
 
 // La fecha y la hora salen normalizadas del caso; los campos crudos no se repiten.
@@ -1223,7 +1225,12 @@ async function _tercerosParaExcel(claves) {
  * terceros y qué filtros se aplicaron.
  */
 async function descargarSiniestrosEmpresa() {
-  const casos = _casosEmpresaFiltrados();
+  // De lo más viejo a lo más nuevo (fecha, hora y n.º de caso); la hoja de
+  // terceros sigue el mismo orden porque se arma recorriendo estos casos.
+  const casos = ordenarViejoANuevo(_casosEmpresaFiltrados(), c => {
+    const dia = claveDia(_fechaCaso(c));
+    return dia ? `${dia} ${claveHora((c.datos || {})['HORA DEL SINIESTRO'])} ${c.numero_caso || ''}` : '';
+  });
   if (!casos.length) { showStatus('No hay siniestros para descargar en lo que estás viendo.', 'error'); return; }
 
   showLoader(true);
@@ -1251,8 +1258,9 @@ async function descargarSiniestrosEmpresa() {
       porClave = await _tercerosParaExcel([...new Set(casos.map(_claveCasoExcel).filter(Boolean))]);
     } catch (_) { porClave = null; }
 
-    const colsT = [['NOMBRE COMPLETO', 'NOMBRE DEL TERCERO']].concat(TERCERO_CAMPOS.map(([clave, etiqueta]) =>
-      [clave, EXCEL_ENCABEZADOS_TERCERO[clave] || etiqueta.toUpperCase()]));
+    const colsT = [['NOMBRE COMPLETO', 'NOMBRE DEL TERCERO'], ['TIPO DE TERCERO', 'TIPO DE TERCERO']]
+      .concat(TERCERO_CAMPOS.map(([clave, etiqueta]) =>
+        [clave, EXCEL_ENCABEZADOS_TERCERO[clave] || etiqueta.toUpperCase()]));
     const filasT = [];
     if (porClave) {
       casos.forEach(c => {

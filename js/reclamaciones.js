@@ -502,7 +502,9 @@ async function eliminarReclamacion() {
 
 /** Descarga lo que se está viendo, con el filtro puesto. */
 function descargarReclamaciones() {
-  const filas = _reclamacionesFiltradas();
+  // De lo más viejo a lo más nuevo por fecha del siniestro (las que no la
+  // tienen legible van al final).
+  const filas = ordenarViejoANuevo(_reclamacionesFiltradas(), r => r.fecha_siniestro || '');
   if (!filas.length) { showStatus('No hay reclamaciones para descargar.', 'error'); return; }
   const hoja = filas.map(r => ({
     EMPRESA: r.empresa, PLACA: r.placa || '', PROPIETARIO: r.propietario || '',

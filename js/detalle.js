@@ -111,6 +111,14 @@ const TERCERO_CAMPOS = [
   ['POLIZAS', 'Pólizas'],
   ['TIENE ALGUN TIPO DE LESION', '¿Tiene lesión?'],
   ['TIPO DE LESION', 'Tipo de lesión'],
+  // Daños del tercero (obligatorios desde v2.41.0). El «daño a bien» es el
+  // de las propiedades, que ya existía.
+  ['TERCERO TUVO DAÑOS', '¿Tuvo daños?'],
+  ['PARTES AFECTADAS TERCERO', 'Partes afectadas'],
+  ['GRAVEDAD DAÑOS TERCERO', 'Gravedad del daño'],
+  ['VEHICULO TERCERO QUEDO', '¿Cómo quedó el vehículo?'],
+  ['DESCRIPCION DAÑOS TERCERO', 'Descripción de los daños'],
+  ['DESCRIPCION DEL DAÑO A BIEN', 'Daño al bien'],
   ['DESEA CONCILIAR EN SITIO', '¿Desea conciliar en sitio?'],
   ['TIPO DE CONCILIACION', 'Tipo de conciliación'],
   ['CONDICION TERCERO', 'Condición'],

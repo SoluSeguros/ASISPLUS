@@ -98,7 +98,10 @@ function construirPrefillEquidad(caso, terceros) {
     poner(p + 'Placas', td['PLACA']);
     poner(p + 'Marca', td['MARCA']);
     poner(p + 'Color', td['COLOR']);
-    poner(p + 'Danos', td['DESCRIPCION DEL DAÑO A BIEN']);
+    // Antes se llenaba solo con el «daño a bien» de las propiedades, así que en
+    // un choque con carro o moto la casilla salía vacía.
+    poner(p + 'Danos', typeof textoDanosTercero === 'function'
+      ? textoDanosTercero(td) : td['DESCRIPCION DEL DAÑO A BIEN']);
     poner(p + 'Asegurado', td['NOMBRE ASEGURADORA']);
     poner(p + 'Propietario', td['PROPIETARIO O POSSEDOR DEL VEHICULO']);
   });

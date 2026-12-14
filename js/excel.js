@@ -5,9 +5,38 @@
  * descarga a partir de lo que se está mostrando.
  */
 
+/**
+ * Clave de orden de una fila: fecha del siniestro (la del caso, o la que
+ * copia el tercero en «FECHA SINIESTRO») y hora. '' = la fila no tiene fecha.
+ */
+function claveFechaFilaExcel(r) {
+  const f = fechaKeyDeFila(r) || fechaKeyDeFila({ 'FECHA DEL SINIESTRO': r && r['FECHA SINIESTRO'] });
+  return f ? `${f} ${claveHora(r['HORA DEL SINIESTRO'])}` : '';
+}
+
+/**
+ * La misma clave para la hoja de APL, que escribe la fecha al revés que la
+ * base: d/m/aaaa (ver anioMesAPL). Leída como el resto, octubre sería enero.
+ */
+function claveFechaFilaAPL(r) {
+  const m = String((r && r['FECHA DEL SINIESTRO']) || '').trim()
+    .match(/^(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
+}
+
+/**
+ * Las filas de lo más viejo a lo más nuevo (ver ordenarViejoANuevo). Una vista
+ * sin fechas (el parque) sale en el mismo orden de la pantalla.
+ */
+function ordenarFilasExcel(rows, esAPL) {
+  const clave = esAPL ? claveFechaFilaAPL : claveFechaFilaExcel;
+  if (!(rows || []).some(r => clave(r))) return rows || [];
+  return ordenarViejoANuevo(rows, clave);
+}
+
 /** Descarga la vista actual (respetando la búsqueda) como un archivo Excel. */
 function descargarVistaActual() {
-  const rows = getFilteredRows();
+  const rows = ordenarFilasExcel(getFilteredRows(), state.currentView === 'apl');
   if (!rows.length) {
     showStatus('No hay datos para descargar en esta vista.', 'error');
     return;
@@ -77,9 +106,9 @@ function filaParaExcel(fila) {
   return o;
 }
 
-/** Agrega una hoja al libro con ancho de columnas automático. */
+/** Agrega una hoja al libro (de lo más viejo a lo más nuevo) con ancho automático. */
 function appendSheet(workbook, rows, sheetName) {
-  const limpias = (rows || []).map(filaParaExcel);
+  const limpias = ordenarFilasExcel(rows).map(filaParaExcel);
   const ws = XLSX.utils.json_to_sheet(limpias.length ? limpias : [{ MENSAJE: 'Sin registros' }]);
   autoWidth(ws, limpias);
   XLSX.utils.book_append_sheet(workbook, ws, sheetName.substring(0, 31));

@@ -525,5 +525,22 @@ const els = {
   terceroFormTitulo: document.getElementById('terceroFormTitulo'),
   btnCancelarEdicionTercero: document.getElementById('btnCancelarEdicionTercero'),
   terceroContratoForm: document.getElementById('terceroContratoForm'),
-  terceroContratoTipos: document.getElementById('terceroContratoTipos')
+  terceroContratoTipos: document.getElementById('terceroContratoTipos'),
+
+  // Daños del tercero (obligatorio) y «¿Hubo terceros?» del caso.
+  tercerosAviso: document.getElementById('tercerosAviso'),
+  detalleHuboTerceros: document.getElementById('detalleHuboTerceros'),
+  terceroSeccionDanos: document.getElementById('terceroSeccionDanos'),
+  terTuvoDanos: document.getElementById('terTuvoDanos'),
+  terTuvoDanosLbl: document.getElementById('terTuvoDanosLbl'),
+  terTuvoDanosHint: document.getElementById('terTuvoDanosHint'),
+  terDanosDetalle: document.getElementById('terDanosDetalle'),
+  terPartesCampo: document.getElementById('terPartesCampo'),
+  terPartes: document.getElementById('terPartes'),
+  terPartesValor: document.getElementById('terPartesValor'),
+  terQuedoCampo: document.getElementById('terQuedoCampo'),
+  terDescDanosCampo: document.getElementById('terDescDanosCampo'),
+  terDescDanosLbl: document.getElementById('terDescDanosLbl'),
+  terDescDanos: document.getElementById('terDescDanos'),
+  terDescBien: document.getElementById('terDescBien')
 };

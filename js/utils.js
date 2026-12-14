@@ -112,6 +112,50 @@ function fechaDeTexto(valor) {
   return isNaN(dt.getTime()) ? null : dt;
 }
 
+/* ------------------------------------------------------------------ *
+ *  Orden de las descargas a Excel: de lo más viejo a lo más nuevo
+ *
+ *  Pedido de la administración (v2.41.0): bajo los títulos va primero lo más
+ *  viejo y al final lo más nuevo. La pantalla sigue mostrando lo último
+ *  arriba; esto solo cambia el orden de las filas del archivo.
+ * ------------------------------------------------------------------ */
+
+/** 'AAAA-MM-DD' de un Date (en hora local), o '' si no hay fecha. */
+function claveDia(dt) {
+  if (!dt || isNaN(dt.getTime())) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Hora como 'HH:MM' comparable ('' si no se reconoce). Acepta '7:05',
+ * '07:05:00' y '3:45 PM' / '3:45 p. m.'.
+ */
+function claveHora(valor) {
+  const s = String(valor == null ? '' : valor).trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return '';
+  let h = Number(m[1]);
+  if (/p\.?\s*m/i.test(s) && h < 12) h += 12;
+  if (/a\.?\s*m/i.test(s) && h === 12) h = 0;
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}
+
+/**
+ * Copia de `filas` ordenada de la más vieja a la más nueva. `claveFn` da un
+ * texto comparable ('AAAA-MM-DD HH:MM …'). Las filas sin fecha van al final,
+ * en el orden en que venían; con la misma clave, también se respeta ese orden.
+ */
+function ordenarViejoANuevo(filas, claveFn) {
+  return (filas || [])
+    .map((f, i) => ({ f, i, k: String(claveFn(f) || '') }))
+    .sort((a, b) => {
+      if (!a.k !== !b.k) return a.k ? -1 : 1;
+      if (a.k !== b.k) return a.k < b.k ? -1 : 1;
+      return a.i - b.i;
+    })
+    .map(x => x.f);
+}
+
 /**
  * La misma, decidiendo el orden por el nombre del campo.
  *

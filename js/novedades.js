@@ -25,6 +25,28 @@ const NOVEDADES_MAX_AVISO = 3;
 // De la más nueva a la más vieja.
 const NOVEDADES = [
   {
+    version: '2.41.0',
+    titulo: 'Daños de los terceros: obligatorios',
+    roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],
+    puntos: [
+      {
+        icono: '💥',
+        titulo: 'Cada tercero lleva sus daños',
+        texto: 'El formulario del tercero tiene una sección nueva, <b>Daños del tercero</b>, y es <b>obligatoria</b>: si no tuvo daños, se marca <b>«No tuvo daños»</b>. Si los tuvo, se describen y se pueden marcar las partes golpeadas, la gravedad y si el vehículo necesitó grúa. Sin esto, el tercero no se guarda.'
+      },
+      {
+        icono: '⚠️',
+        titulo: '«¿Hubo terceros?» también es obligatorio',
+        texto: 'Para que un caso quede <b>Asistido</b> hay que registrar los terceros con sus daños, o tocar <b>«No hubo terceros»</b>. Un letrero en el caso dice qué falta. Los casos que ya estaban asistidos no cambian de estado.'
+      },
+      {
+        icono: '📄',
+        titulo: 'Equidad y Excel con los daños',
+        texto: 'El formato de Equidad ya trae los daños del vehículo del tercero (antes esa casilla salía vacía). Y las descargas a Excel salen <b>de la más vieja a la más nueva</b>: lo más antiguo arriba, bajo los títulos, y lo más reciente al final.'
+      }
+    ]
+  },
+  {
     version: '2.40.0',
     titulo: 'Recorrido guiado para mostrar la plataforma',
     roles: ['admin'],

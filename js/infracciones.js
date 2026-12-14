@@ -1101,7 +1101,8 @@ async function eliminarInfraccion() {
 
 /** Descarga lo que se está viendo (con el filtro puesto) a Excel. */
 function descargarInfracciones() {
-  const filas = _infraccionesFiltradas();
+  // De lo más viejo a lo más nuevo (fecha y hora del comparendo).
+  const filas = ordenarViejoANuevo(_infraccionesFiltradas(), r => r.fecha ? `${r.fecha} ${claveHora(r.hora)}` : '');
   if (!filas.length) { showStatus('No hay infracciones para descargar.', 'error'); return; }
   const hoja = filas.map(r => ({
     FECHA: fechaBonitaInfra(r.fecha),
