@@ -2703,6 +2703,79 @@ input[type="password"]:focus {
   line-height: 1.45;
 }
 
+/* ---------- Aviso OBLIGATORIO con constancia (aviso-obligatorio.js) ---------- */
+.aviso-ob-box { width: min(720px, 100%); display: flex; flex-direction: column; }
+.aviso-ob-box .modal-body { flex: 1 1 auto; }
+/* El botón de confirmar siempre a la vista, aunque el texto sea largo. */
+.aviso-ob-box .modal-actions {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+}
+.aviso-ob-box .modal-actions button { width: 100%; min-height: 48px; font-size: 15px; }
+.aviso-ob-box .modal-actions button:disabled { opacity: 0.6; cursor: not-allowed; }
+.aviso-ob-box .nov-punto p { color: var(--text); }
+.aviso-ob-intro {
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  background: #eef4ff;
+  border: 1px solid #c9d8f5;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.aviso-ob-sub {
+  margin: 16px 0 6px;
+  font-size: 15px;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aviso-ob-pasos { margin: 0; padding-left: 22px; }
+.aviso-ob-pasos li { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; }
+.aviso-ob-checks { display: flex; flex-direction: column; gap: 8px; }
+.aviso-ob-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid #e2a456;
+  background: #fff8ef;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.aviso-ob-check input { width: 20px; height: 20px; flex: 0 0 auto; margin: 1px 0 0; accent-color: #129d63; }
+.aviso-ob-check:has(input:checked) { border-color: #8fd0b1; background: #edf9f3; }
+.aviso-ob-pie { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+
+/* Constancia en Gestión de usuarios */
+.constancia-resumen { margin: 4px 0 8px; font-size: 14px; }
+.constancia-falta { color: #b45309; font-weight: 700; }
+.constancia-ok { color: #12784c; font-weight: 700; }
+.constancia-lista { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.constancia-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+.constancia-fila.pend { border-color: #f0c48a; background: #fffaf2; }
+.constancia-ico { font-size: 18px; flex: 0 0 auto; }
+.constancia-nom { flex: 1 1 auto; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.constancia-est { flex: 0 0 auto; font-size: 12.5px; color: var(--muted); text-align: right; }
+.constancia-fila.pend .constancia-est { color: #b45309; font-weight: 700; }
+@media (max-width: 520px) {
+  .constancia-fila { flex-wrap: wrap; }
+  .constancia-est { flex-basis: 100%; text-align: left; padding-left: 28px; }
+}
+
 /* Aviso de nueva versión (PWA) */
 .pwa-banner {
   display: none;

@@ -304,7 +304,9 @@ function renderTable() {
       } else {
         // Las columnas de fecha se muestran en día/mes/año: en la base conviven
         // el ISO de esta app y el mes/día/año del AppSheet viejo.
-        const txt = esClaveDeFecha(col) ? fechaDMADeCampo(col, value) : value;
+        // Los valores en pesos, como "$ 1.500.000".
+        const txt = esClaveDeFecha(col) ? fechaDMADeCampo(col, value)
+          : (esClaveDePesos(col) ? (pesosLegibles(value) || value) : value);
         td.textContent = txt;
         td.title = txt;
       }

@@ -25,6 +25,23 @@ const NOVEDADES_MAX_AVISO = 3;
 // De la más nueva a la más vieja.
 const NOVEDADES = [
   {
+    version: '2.42.0',
+    titulo: 'El valor de los daños del tercero',
+    roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],
+    puntos: [
+      {
+        icono: '💰',
+        titulo: '¿Tiene cotización o es estimado?',
+        texto: 'Cuando el tercero tuvo daños, ahora se pregunta si <b>tiene cotización</b> o si el valor es <b>estimado</b>, y se escribe el valor en pesos. Es <b>obligatorio</b>, como el resto de sus daños. Si hay cotización, se puede anotar quién la hizo y tomarle una foto.'
+      },
+      {
+        icono: '📊',
+        titulo: 'En la ficha y en el Excel',
+        texto: 'La ficha del tercero y Seguridad Vial muestran el valor como <b>$ 1.500.000</b>. En el Excel sale como número, así que se puede sumar. Si después llega la cotización, se edita el tercero y se cambia el valor.'
+      }
+    ]
+  },
+  {
     version: '2.41.0',
     titulo: 'Daños de los terceros: obligatorios',
     roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],

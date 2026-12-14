@@ -130,6 +130,8 @@ function initTerceros() {
   if (els.terEsMenor) els.terEsMenor.addEventListener('change', adaptarMenorTercero);
   if (els.terTuvoDanos) els.terTuvoDanos.addEventListener('change', adaptarDanosTercero);
   if (els.terPartes) els.terPartes.addEventListener('click', alternarParteTercero);
+  if (els.terValorTipo) els.terValorTipo.addEventListener('change', adaptarDanosTercero);
+  if (els.terValor) els.terValor.addEventListener('input', formatearValorTercero);
   els.formTercero.addEventListener('submit', guardarTerceroCompleto);
   // Pregunta guía: mostrar u ocultar el formulario del tercero.
   els.btnTerceroSi.addEventListener('click', () => { limpiarFormTercero(); mostrarFormTercero(true); });
@@ -344,6 +346,28 @@ function adaptarDanosTercero() {
   if (els.terDescDanos) els.terDescDanos.required = tuvo && !esProp;
   if (els.terDescBien) els.terDescBien.required = tuvo && esProp;
   pintarPartesTercero(partes);
+
+  // Valor de los daños: obligatorio cuando tuvo daños, de una cotización o
+  // estimado. El rótulo dice cuál de los dos se está escribiendo.
+  const tipoValor = els.terValorTipo ? els.terValorTipo.value : '';
+  if (els.terValorTipo) els.terValorTipo.required = tuvo;
+  if (els.terValor) els.terValor.required = tuvo;
+  if (els.terValorLbl) {
+    els.terValorLbl.textContent = tipoValor === 'COTIZACIÓN' ? 'Valor de la cotización ($) *'
+      : tipoValor === 'ESTIMADO' ? 'Valor estimado de los daños ($) *'
+      : 'Valor de los daños ($) *';
+  }
+  if (els.terCotizoCampo) els.terCotizoCampo.classList.toggle('hidden', tipoValor !== 'COTIZACIÓN');
+  formatearValorTercero();
+}
+
+/** Escribe el valor con puntos de miles mientras se teclea ("1500000" → "1.500.000"). */
+function formatearValorTercero() {
+  const inp = els.terValor;
+  if (!inp) return;
+  const d = pesosADigitos(inp.value);
+  const f = d ? Number(d).toLocaleString('es-CO') : '';
+  if (inp.value !== f) inp.value = f;
 }
 
 /** Las partes marcadas, tal como están en el campo oculto. */
@@ -388,6 +412,12 @@ function faltaDanosTercero() {
     if (desc && !String(desc.value || '').trim()) {
       return 'Describe los daños del tercero: es obligatorio cuando tuvo daños.';
     }
+    if (els.terValorTipo && !els.terValorTipo.value) {
+      return 'Indica si los daños del tercero tienen cotización o si el valor es estimado: es obligatorio.';
+    }
+    if (els.terValor && !(Number(pesosADigitos(els.terValor.value)) > 0)) {
+      return 'Escribe el valor de los daños del tercero (el de la cotización o uno estimado): es obligatorio.';
+    }
   }
   return '';
 }
@@ -397,8 +427,29 @@ function enfocarDanosTercero() {
   if (!els.terceroSeccionDanos) return;
   els.terceroSeccionDanos.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const esProp = els.terTipo.value === 'DAÑO A PROPIEDAD / INMUEBLE';
-  const foco = !els.terTuvoDanos.value ? els.terTuvoDanos : (esProp ? els.terDescBien : els.terDescDanos);
+  const desc = esProp ? els.terDescBien : els.terDescDanos;
+  let foco = null;
+  if (!els.terTuvoDanos.value) foco = els.terTuvoDanos;
+  else if (els.terTuvoDanos.value === 'SI') {
+    if (desc && !String(desc.value || '').trim()) foco = desc;
+    else if (els.terValorTipo && !els.terValorTipo.value) foco = els.terValorTipo;
+    else foco = els.terValor;
+  }
   if (foco) setTimeout(() => foco.focus(), 300);
+}
+
+/**
+ * Qué le falta a un tercero YA GUARDADO en sus daños: '' (nada), 'danos' (no
+ * se respondió si tuvo daños) o 'valor' (tuvo daños y no tiene su valor).
+ * Lo usan el letrero del caso y las tarjetas (casos.js).
+ */
+function faltaEnDanosGuardados(t) {
+  t = t || {};
+  const tuvo = String(t['TERCERO TUVO DAÑOS'] || '').trim().toUpperCase();
+  if (tuvo === 'NO') return '';
+  if (tuvo !== 'SI') return 'danos';
+  const tipo = String(t['VALOR DAÑOS TERCERO TIPO'] || '').trim();
+  return (tipo && Number(pesosADigitos(t['VALOR DAÑOS TERCERO'])) > 0) ? '' : 'valor';
 }
 
 /* ---------------- Fotos (captura libre, como el formulario de asistencias) --- */
@@ -634,6 +685,12 @@ async function guardarTerceroCompleto(event, opciones) {
     if (el.type === 'checkbox') { visibles[col] = el.checked ? 'SI' : 'NO'; return; }
     visibles[col] = (el.value || '').trim();
   });
+
+  // El valor de los daños se guarda en dígitos ("1500000"): así se puede sumar
+  // y en Excel sale como número. En pantalla se lee "$ 1.500.000".
+  if (visibles['VALOR DAÑOS TERCERO'] != null) {
+    visibles['VALOR DAÑOS TERCERO'] = pesosADigitos(visibles['VALOR DAÑOS TERCERO']);
+  }
 
   // ¿Alta nueva o edición de uno existente?
   const editando = Boolean(terceroEditando);

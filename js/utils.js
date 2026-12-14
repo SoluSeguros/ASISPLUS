@@ -37,6 +37,25 @@ function esClaveDeFecha(clave) {
 }
 
 /**
+ * Campos que guardan un valor en pesos como solo dígitos ("1500000"): así se
+ * pueden sumar y en Excel salen como número. En pantalla se leen "$ 1.500.000".
+ */
+function esClaveDePesos(clave) {
+  return String(clave == null ? '' : clave).trim().toUpperCase() === 'VALOR DAÑOS TERCERO';
+}
+
+/** Solo los dígitos de un valor en pesos ("$ 1.500.000" → "1500000"; '' si no hay). */
+function pesosADigitos(valor) {
+  return String(valor == null ? '' : valor).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+}
+
+/** Un valor en pesos para leer: "1500000" → "$ 1.500.000" ('' si no hay). */
+function pesosLegibles(valor) {
+  const d = pesosADigitos(valor);
+  return d ? '$ ' + Number(d).toLocaleString('es-CO') : '';
+}
+
+/**
  * Una fecha en texto, siempre como dd/mm/aaaa (con hh:mm si la trae).
  *
  * En la base conviven tres formatos, y eso es historia, no desorden:

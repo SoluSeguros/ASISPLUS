@@ -51,6 +51,9 @@ function limpiarSesionLocal() {
   if (state.conectadosTimer) { clearInterval(state.conectadosTimer); state.conectadosTimer = null; }
   if (els.btnNotif) els.btnNotif.classList.add('hidden');
   if (typeof detenerRecorrido === 'function') detenerRecorrido(false);
+  // El aviso obligatorio es de quien estaba: no se le deja abierto al siguiente.
+  const aviso = document.getElementById('avisoObligatorioModal');
+  if (aviso) aviso.classList.remove('show');
 }
 
 /** Inicia sesión con correo y contraseña. */
@@ -99,12 +102,18 @@ function mostrarApp(user) {
   // Si la app se actualizó, contarle al asistente qué cambió. Las novedades se
   // filtran por rol: hay que esperar al perfil, o con state.perfil aún en null
   // se descartan todas las dirigidas a un rol (casi todas).
-  if (typeof initNovedades === 'function') {
-    Promise.resolve(perfilListo).catch(() => {}).then(() => {
-      // Si mientras tanto cerró sesión o cambió de cuenta, ya no es para él.
-      if (state.perfil && user && state.perfil.id === user.id) initNovedades();
-    });
-  }
+  // Antes, el aviso OBLIGATORIO (aviso-obligatorio.js): si le toca y no lo ha
+  // confirmado, sale ese y no las novedades (ese ya explica los cambios).
+  Promise.resolve(perfilListo).catch(() => {}).then(async () => {
+    // Si mientras tanto cerró sesión o cambió de cuenta, ya no es para él.
+    const esEl = () => state.perfil && user && state.perfil.id === user.id;
+    if (!esEl()) return;
+    let mostroAviso = false;
+    if (typeof initAvisoObligatorio === 'function') {
+      mostroAviso = await initAvisoObligatorio().catch(() => false);
+    }
+    if (!mostroAviso && esEl() && typeof initNovedades === 'function') initNovedades();
+  });
 }
 
 /** Muestra la pantalla de inicio de sesión (sin sesión). */

@@ -101,6 +101,8 @@ function filaParaExcel(fila) {
   const o = {};
   Object.keys(fila || {}).forEach(k => {
     if (!columnaVisible(k)) return;
+    // Los valores en pesos van como número, para poder sumarlos en Excel.
+    if (esClaveDePesos(k)) { o[k] = Number(pesosADigitos(fila[k])) || fila[k] || ''; return; }
     o[k] = esClaveDeFecha(k) ? fechaDMADeCampo(k, fila[k]) : fila[k];
   });
   return o;

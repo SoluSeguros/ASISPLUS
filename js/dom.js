@@ -542,5 +542,10 @@ const els = {
   terDescDanosCampo: document.getElementById('terDescDanosCampo'),
   terDescDanosLbl: document.getElementById('terDescDanosLbl'),
   terDescDanos: document.getElementById('terDescDanos'),
-  terDescBien: document.getElementById('terDescBien')
+  terDescBien: document.getElementById('terDescBien'),
+  // Valor de los daños del tercero (cotización o estimado).
+  terValorTipo: document.getElementById('terValorTipo'),
+  terValor: document.getElementById('terValor'),
+  terValorLbl: document.getElementById('terValorLbl'),
+  terCotizoCampo: document.getElementById('terCotizoCampo')
 };

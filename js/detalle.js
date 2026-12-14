@@ -119,6 +119,10 @@ const TERCERO_CAMPOS = [
   ['VEHICULO TERCERO QUEDO', '¿Cómo quedó el vehículo?'],
   ['DESCRIPCION DAÑOS TERCERO', 'Descripción de los daños'],
   ['DESCRIPCION DEL DAÑO A BIEN', 'Daño al bien'],
+  // Valor de esos daños (v2.42.0): de una cotización o estimado.
+  ['VALOR DAÑOS TERCERO TIPO', '¿Cotización o estimado?'],
+  ['VALOR DAÑOS TERCERO', 'Valor de los daños'],
+  ['COTIZACION DAÑOS TERCERO POR', 'Cotizado por'],
   ['DESEA CONCILIAR EN SITIO', '¿Desea conciliar en sitio?'],
   ['TIPO DE CONCILIACION', 'Tipo de conciliación'],
   ['CONDICION TERCERO', 'Condición'],
@@ -162,6 +166,9 @@ function valorLegible(clave, valor) {
   // TODOS los campos del detalle —el de la administración y el del portal de
   // la empresa, que comparten la pieza—, así que basta con hacerlo aquí.
   if (esClaveDeFecha(clave)) return fechaDMADeCampo(clave, s);
+
+  // Los valores en pesos se guardan como dígitos; aquí se leen "$ 1.500.000".
+  if (esClaveDePesos(clave)) return pesosLegibles(s) || s;
 
   if (s[0] === '{' || s[0] === '[') {
     try {

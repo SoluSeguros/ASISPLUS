@@ -1018,6 +1018,7 @@ function _infoGrid(d, campos) {
  * es lo que necesita el <input type="date">, pero nadie lee una fecha así.
  */
 function _valSv(clave, valor) {
+  if (esClaveDePesos(clave)) return pesosLegibles(valor) || valor;
   return esClaveDeFecha(clave) ? fechaDMADeCampo(clave, valor) : valor;
 }
 

@@ -43,7 +43,11 @@ async function abrirUsuarios() {
   els.formUsuario.reset();
   limpiarEmpresasNuevo();
   if (els.usuEmpresaWrap) els.usuEmpresaWrap.classList.add('hidden');
-  await Promise.all([cargarUsuarios(), cargarListaEmpresas()]);
+  await Promise.all([
+    cargarUsuarios(),
+    cargarListaEmpresas(),
+    typeof cargarConstanciaAviso === 'function' ? cargarConstanciaAviso() : null
+  ]);
 }
 
 /**

@@ -1130,7 +1130,9 @@ const EXCEL_ENCABEZADOS_TERCERO = {
   'MARCA': 'MARCA DEL VEHÍCULO',
   'COLOR': 'COLOR DEL VEHÍCULO',
   'TERCERO TUVO DAÑOS': '¿EL TERCERO TUVO DAÑOS?',
-  'DESCRIPCION DAÑOS TERCERO': 'DAÑOS DEL TERCERO'
+  'DESCRIPCION DAÑOS TERCERO': 'DAÑOS DEL TERCERO',
+  'VALOR DAÑOS TERCERO TIPO': '¿COTIZACIÓN O ESTIMADO?',
+  'VALOR DAÑOS TERCERO': 'VALOR DE LOS DAÑOS DEL TERCERO ($)'
 };
 
 // La fecha y la hora salen normalizadas del caso; los campos crudos no se repiten.
@@ -1266,9 +1268,12 @@ async function descargarSiniestrosEmpresa() {
       casos.forEach(c => {
         const d = c.datos || {};
         (porClave[_claveCasoExcel(c)] || []).forEach(t => {
+          // El valor de los daños va como NÚMERO (se puede sumar); lo demás, texto.
           filasT.push([String(c.numero_caso || ''), _serialExcel(_fechaCaso(c)),
             String(d['EMPRESA'] || '').trim(), String(d['PLACA VEHICULO'] || '').trim()]
-            .concat(colsT.map(([clave]) => _textoExcel(clave, t[clave]))));
+            .concat(colsT.map(([clave]) => esClaveDePesos(clave)
+              ? (Number(pesosADigitos(t[clave])) || '')
+              : _textoExcel(clave, t[clave]))));
         });
       });
     }
@@ -1291,9 +1296,18 @@ async function descargarSiniestrosEmpresa() {
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, _hojaExcel(fijas.concat(cols.map(([h]) => h)), filas, 2), 'SINIESTROS');
-    XLSX.utils.book_append_sheet(wb, _hojaExcel(
+    const hojaT = _hojaExcel(
       ['N.º CASO', 'FECHA DEL SINIESTRO', 'EMPRESA', 'PLACA DEL VEHÍCULO'].concat(colsT.map(([, h]) => h)),
-      filasT, 1), 'TERCEROS');
+      filasT, 1);
+    // La columna del valor de los daños, con formato de pesos ($ 1.500.000).
+    const colValor = 4 + colsT.findIndex(([clave]) => esClaveDePesos(clave));
+    if (colValor >= 4) {
+      for (let i = 0; i < filasT.length; i++) {
+        const celda = hojaT[XLSX.utils.encode_cell({ r: i + 1, c: colValor })];
+        if (celda && celda.t === 'n') celda.z = '"$" #,##0';
+      }
+    }
+    XLSX.utils.book_append_sheet(wb, hojaT, 'TERCEROS');
     const wsInfo = XLSX.utils.aoa_to_sheet([['FILTRO', 'VALOR']].concat(info));
     wsInfo['!cols'] = [{ wch: 14 }, { wch: 60 }];
     XLSX.utils.book_append_sheet(wb, wsInfo, 'FILTROS');
