@@ -34,7 +34,7 @@ const AVISO_OBLIGATORIO = {
     'Si <b>hubo terceros</b>, toca <b>«➕ Sí, agregar tercero»</b> y registra a cada uno.',
     'En <b>«Daños del tercero»</b> responde <b>¿Tuvo daños?</b>: «Sí, tuvo daños» o «No tuvo daños».',
     'Si tuvo daños, <b>describe</b> qué se dañó. Si es un vehículo, marca las <b>partes afectadas</b>, la <b>gravedad</b> y si <b>necesitó grúa</b>.',
-    'Responde <b>¿Tiene cotización?</b>. Si <b>sí</b>: escribe el <b>valor de la cotización</b>, <b>quién la hizo</b> y tómale una <b>foto</b> en «Evidencia fotográfica». Si <b>no</b>: escribe un <b>valor estimado</b> en pesos.',
+    'Responde <b>¿Tiene cotización?</b>. Si <b>sí</b>: escribe el <b>valor de la cotización</b>, <b>quién la hizo</b> y tómale una <b>foto</b> en «Evidencia fotográfica». Si <b>no</b>: escribe un <b>valor estimado</b> en pesos (puede ser <b>$ 0</b>).',
     'Si la cotización llega después: <b>«✏️ Editar tercero»</b>, cambia a «Sí, tiene cotización» y pon el valor real.',
     'Si un tercero ya guardado dice <b>«Faltan sus daños»</b> o <b>«Falta el valor de sus daños»</b>: <b>«✏️ Editar tercero»</b> y complétalo.'
   ],

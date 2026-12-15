@@ -1272,7 +1272,7 @@ async function descargarSiniestrosEmpresa() {
           filasT.push([String(c.numero_caso || ''), _serialExcel(_fechaCaso(c)),
             String(d['EMPRESA'] || '').trim(), String(d['PLACA VEHICULO'] || '').trim()]
             .concat(colsT.map(([clave]) => esClaveDePesos(clave)
-              ? (Number(pesosADigitos(t[clave])) || '')
+              ? pesosANumero(t[clave])
               : _textoExcel(clave, t[clave]))));
         });
       });

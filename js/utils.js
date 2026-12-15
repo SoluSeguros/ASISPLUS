@@ -49,6 +49,22 @@ function pesosADigitos(valor) {
   return String(valor == null ? '' : valor).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
 }
 
+/** Un valor en pesos como número para Excel ("$ 0" → 0; '' si no hay valor). */
+function pesosANumero(valor) {
+  const d = pesosADigitos(valor);
+  return d === '' ? '' : Number(d);
+}
+
+/**
+ * ¿El valor de los daños del tercero está completo? Es obligatorio escribirlo;
+ * el ESTIMADO puede ser $ 0, el de una COTIZACIÓN tiene que ser mayor que cero.
+ */
+function valorDanosTerceroValido(tipo, valor) {
+  const d = pesosADigitos(valor);
+  if (d === '') return false;
+  return String(tipo || '').trim() === 'ESTIMADO' ? true : Number(d) > 0;
+}
+
 /** Un valor en pesos para leer: "1500000" → "$ 1.500.000" ('' si no hay). */
 function pesosLegibles(valor) {
   const d = pesosADigitos(valor);

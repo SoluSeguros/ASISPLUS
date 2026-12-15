@@ -25,6 +25,18 @@ const NOVEDADES_MAX_AVISO = 3;
 // De la más nueva a la más vieja.
 const NOVEDADES = [
   {
+    version: '2.42.1',
+    titulo: 'El valor estimado puede ser $ 0',
+    roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],
+    puntos: [
+      {
+        icono: '0️⃣',
+        titulo: 'Valor estimado en cero',
+        texto: 'En los daños del tercero, cuando el valor es <b>estimado</b> (no hay cotización), ahora se puede escribir <b>0</b>. El campo sigue siendo <b>obligatorio</b>: hay que escribir un valor, aunque sea 0. El valor de una <b>cotización</b> sigue teniendo que ser mayor que cero.'
+      }
+    ]
+  },
+  {
     version: '2.42.0',
     titulo: 'El valor de los daños del tercero',
     roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],

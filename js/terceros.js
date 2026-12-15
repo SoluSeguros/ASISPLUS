@@ -351,7 +351,14 @@ function adaptarDanosTercero() {
   // estimado. El rótulo dice cuál de los dos se está escribiendo.
   const tipoValor = els.terValorTipo ? els.terValorTipo.value : '';
   if (els.terValorTipo) els.terValorTipo.required = tuvo;
-  if (els.terValor) els.terValor.required = tuvo;
+  if (els.terValor) {
+    els.terValor.required = tuvo;
+    // El estimado puede ser $ 0; la cotización, no.
+    els.terValor.pattern = tipoValor === 'ESTIMADO' ? '0|[1-9][0-9.]*' : '[1-9][0-9.]*';
+    els.terValor.title = tipoValor === 'ESTIMADO'
+      ? 'Escribe el valor estimado en pesos, sin centavos (puede ser 0)'
+      : 'Escribe el valor en pesos, sin centavos (mayor que cero)';
+  }
   if (els.terValorLbl) {
     els.terValorLbl.textContent = tipoValor === 'COTIZACIÓN' ? 'Valor de la cotización ($) *'
       : tipoValor === 'ESTIMADO' ? 'Valor estimado de los daños ($) *'
@@ -415,8 +422,10 @@ function faltaDanosTercero() {
     if (els.terValorTipo && !els.terValorTipo.value) {
       return 'Indica si los daños del tercero tienen cotización o si el valor es estimado: es obligatorio.';
     }
-    if (els.terValor && !(Number(pesosADigitos(els.terValor.value)) > 0)) {
-      return 'Escribe el valor de los daños del tercero (el de la cotización o uno estimado): es obligatorio.';
+    if (els.terValor && !valorDanosTerceroValido(els.terValorTipo && els.terValorTipo.value, els.terValor.value)) {
+      return els.terValorTipo && els.terValorTipo.value === 'COTIZACIÓN'
+        ? 'Escribe el valor de la cotización: es obligatorio y debe ser mayor que cero.'
+        : 'Escribe el valor estimado de los daños del tercero: es obligatorio (puede ser 0).';
     }
   }
   return '';
@@ -449,7 +458,7 @@ function faltaEnDanosGuardados(t) {
   if (tuvo === 'NO') return '';
   if (tuvo !== 'SI') return 'danos';
   const tipo = String(t['VALOR DAÑOS TERCERO TIPO'] || '').trim();
-  return (tipo && Number(pesosADigitos(t['VALOR DAÑOS TERCERO'])) > 0) ? '' : 'valor';
+  return (tipo && valorDanosTerceroValido(tipo, t['VALOR DAÑOS TERCERO'])) ? '' : 'valor';
 }
 
 /* ---------------- Fotos (captura libre, como el formulario de asistencias) --- */
