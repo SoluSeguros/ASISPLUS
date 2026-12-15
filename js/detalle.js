@@ -341,6 +341,8 @@ async function agregarFotosDetalle(cont, titulo, rutas) {
 // ve en la práctica; lo que no reconoce se queda sin etiqueta, que es mejor que
 // inventarle una.
 const DOC_CLASES = [
+  // El PDF del formulario de Equidad se descarga como SINIESTRO_<placa>_<fecha>.
+  [/EQUIDAD|^SINIESTRO_/, 'Declaración Equidad'],
   [/DESISTIMIENTO/, 'Desistimiento'],
   [/CONCILIACION|ACUERDO/, 'Acuerdo de conciliación'],
   [/CONTRATO|TRANSACCION/, 'Contrato'],
@@ -366,9 +368,12 @@ const DOC_CLASES = [
 
 /** Qué clase de documento es, deducida del nombre del archivo. */
 function claseDocumento(nombre) {
-  const n = (typeof normalizarBusqueda === 'function')
-    ? normalizarBusqueda(nombre)
-    : String(nombre || '').toUpperCase();
+  // En mayúsculas aquí mismo: hay dos normalizarBusqueda (buscar.js las deja
+  // en mayúsculas y casos.js, que carga después y es la que queda, en
+  // minúsculas), y con minúsculas ninguna de estas reglas reconocía nada.
+  const n = ((typeof normalizarBusqueda === 'function')
+    ? String(normalizarBusqueda(nombre))
+    : String(nombre || '')).toUpperCase();
   for (const [re, etiqueta] of DOC_CLASES) if (re.test(n)) return etiqueta;
   return '';
 }
@@ -437,8 +442,10 @@ async function agregarDocsDetalle(cont, d) {
   items.forEach((it, i) => {
     const nombre = (it && (it.nombre || String(it.ruta || '').split('/').pop())) || 'Documento';
     const { icono, tipo } = tipoArchivo(nombre);
-    const clase = claseDocumento(nombre);
+    const clase = (it && it.tipo === 'EQUIDAD') ? 'Declaración Equidad' : claseDocumento(nombre);
     const subido = fechaSubidaDoc(it && it.ruta);
+    // Quién lo generó: hoy solo lo trae el PDF de Equidad.
+    const por = (it && typeof it.por === 'string') ? it.por.trim() : '';
 
     const a = document.createElement('a');
     a.className = 'detalle-doc';
@@ -455,6 +462,7 @@ async function agregarDocsDetalle(cont, d) {
     if (clase) partes.push(nombre);          // el archivo, cuando ya se dijo qué es
     partes.push(tipo);
     if (subido) partes.push(`subido el ${subido}`);
+    if (por) partes.push(`por ${por}`);
     pie.textContent = partes.join('  ·  ');
     a.appendChild(pie);
 

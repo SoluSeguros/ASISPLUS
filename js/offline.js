@@ -300,6 +300,76 @@ async function persistirFotoResiliente(caso, ruta, desc) {
 }
 
 /**
+ * Guarda un documento en el caso: sube el archivo y lo agrega a
+ * `DOCUMENTOS RUTA` sin pisar los que ya estaban. Si no hay señal, guarda el
+ * archivo en el teléfono y lo sube solo al reconectar (también si en ese
+ * momento la app abierta es ASIS PLUS y no la página que lo generó).
+ *
+ * `doc` es lo que queda en la lista: { ruta, nombre, ... }. La ruta debe ser
+ * única (la app antepone la hora): así un reintento no crea un duplicado.
+ *
+ * La usa el formulario de Equidad (equidad/guardar-en-caso.js), que vive en
+ * otra página del mismo origen: por eso no depende de nada de ASIS PLUS fuera
+ * de este archivo, y por eso acepta que `db` no exista (sin señal, la librería
+ * de Supabase puede no haber cargado): entonces solo encola.
+ */
+async function guardarDocCasoResiliente(numeroCaso, blob, doc, bucket) {
+  const op = {
+    tipo: 'subir-doc', numero_caso: numeroCaso, bucket: bucket || 'documentos-casos',
+    ruta: doc.ruta, contentType: blob.type || 'application/pdf', doc
+  };
+  const encolar = async () => {
+    const blobId = await _add('blobs', { blob });
+    await _encolar(Object.assign({}, op, { blobId }));
+    return { encolado: true };
+  };
+  if (_sinConexion() || typeof db === 'undefined' || !db) return encolar();
+  try {
+    await _subirDocCaso(op, blob);
+    return { encolado: false };
+  } catch (e) {
+    if (_esErrorRed(e)) return encolar();
+    throw e;
+  }
+}
+
+/**
+ * Sube el documento y lo anexa a `DOCUMENTOS RUTA` del caso (append
+ * idempotente: si la ruta ya está, no la repite).
+ *
+ * Primero confirma que el caso existe y se puede ver: si no, el archivo no se
+ * sube (quedaría huérfano en el bucket). La lista se relee DESPUÉS de subir,
+ * que es lo que puede tardar: así no se pierde lo que otro dispositivo haya
+ * agregado mientras tanto.
+ */
+async function _subirDocCaso(op, blob) {
+  const { data: existe, error: errExiste } = await db.from('registro_asistencias')
+    .select('numero_caso').eq('numero_caso', op.numero_caso).maybeSingle();
+  if (errExiste) throw errExiste;
+  if (!existe) throw new Error('No se encontró el caso ' + op.numero_caso + ' o no tienes acceso a él.');
+
+  await _subirReemplazando(op.bucket, op.ruta, blob, op.contentType);
+
+  const { data, error: errLeer } = await db.from('registro_asistencias')
+    .select('datos').eq('numero_caso', op.numero_caso).maybeSingle();
+  if (errLeer) throw errLeer;
+  const datos = Object.assign({}, (data && data.datos) || {});
+  let lista = datos['DOCUMENTOS RUTA'];
+  if (typeof lista === 'string') { try { lista = JSON.parse(lista); } catch (_) { lista = []; } }
+  lista = Array.isArray(lista) ? lista.slice() : [];
+  if (!lista.some(x => x && x.ruta === op.doc.ruta)) lista.push(op.doc);
+  datos['DOCUMENTOS RUTA'] = lista;
+
+  // Con `.select()` se sabe si la fila de verdad cambió: si el permiso no
+  // alcanza, el UPDATE no da error, solo no toca nada, y el documento quedaría
+  // subido pero sin aparecer en el caso.
+  const { data: hecho, error } = await db.from('registro_asistencias')
+    .update({ datos }).eq('numero_caso', op.numero_caso).select('numero_caso');
+  if (error) throw error;
+  if (!hecho || !hecho.length) throw new Error('El caso ' + op.numero_caso + ' no aceptó el documento (sin permiso para modificarlo).');
+}
+
+/**
  * Alta o edición resiliente de un tercero. Si no hay señal, encola la
  * operación (insert o update) para ejecutarla al reconectar.
  */
@@ -336,6 +406,19 @@ async function _ejecutarOp(op) {
       return;
     }
     await _subirReemplazando(op.bucket, op.ruta, rec.blob, op.contentType);
+    await _del('blobs', op.blobId);
+    return;
+  }
+
+  if (op.tipo === 'subir-doc') {
+    const rec = await _get('blobs', op.blobId);
+    if (!rec || !rec.blob) {
+      if (typeof showStatus === 'function') {
+        showStatus('Un documento del caso ' + (op.numero_caso || '') + ' quedó pendiente pero se perdió del dispositivo. Vuelve a generarlo.', 'error');
+      }
+      return;
+    }
+    await _subirDocCaso(op, rec.blob);
     await _del('blobs', op.blobId);
     return;
   }
@@ -434,6 +517,7 @@ function _describirOp(op) {
     case 'guardar-caso':
     case 'merge':          return 'cambios del caso ' + (op.numero_caso || '');
     case 'append-foto':    return 'una foto del caso ' + (op.numero_caso || '');
+    case 'subir-doc':      return 'un documento del caso ' + (op.numero_caso || '');
     case 'insert-tercero':
     case 'update-tercero': return 'los datos de un tercero';
     default:               return 'una operación pendiente';
@@ -455,6 +539,10 @@ const MAX_INTENTOS_OP = 10;
 async function sincronizarPendientes() {
   if (_flushActivo) return;
   if (_sinConexion()) return;
+  // En la página de Equidad la librería de Supabase puede no haber cargado
+  // (se abrió sin señal). Sin cliente no se intenta nada: cada operación
+  // fallaría y gastaría sus reintentos sin culpa.
+  if (typeof db === 'undefined' || !db) return;
   _flushActivo = true;
   try {
     const ops = await _all('ops');

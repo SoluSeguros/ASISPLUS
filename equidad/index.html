@@ -14,6 +14,8 @@
        3. Lee ?prefill= para llegar con los datos del caso ya puestos.
        4. Sin boton de "Instalar app" ni aviso de version: ya esta instalada
           como parte de ASIS PLUS.
+       5. Al generar el PDF, ademas de descargarlo, lo guarda en el caso
+          (guardar-en-caso.js); sin senal queda en la cola de ASIS PLUS.
      Lo demas queda igual que el original, para poder comparar los dos. -->
 <meta name="theme-color" content="#008f45">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1690,6 +1692,15 @@ label.required::after{
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js"></script>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- ASIS PLUS: guardar el PDF en el caso (cambio 5 de la lista de arriba).
+     La sesion y la cola sin senal son las de ASIS PLUS (mismo origen). El ?v=
+     debe ser el mismo de asisplus.html: es la URL que guarda el service worker
+     para abrir esto sin senal. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js?v=2.43.0"></script>
+<script src="guardar-en-caso.js?v=2.43.0"></script>
+<script src="../js/offline.js?v=2.43.0"></script>
 
 <script>
 /* =============================
@@ -3704,6 +3715,9 @@ async function savePdf(){
     showToast("La plantilla todavía no está cargada.");
     return;
   }
+  // ASIS PLUS: lo que se guarda en el caso al terminar (guardar-en-caso.js).
+  let pdfParaElCaso = null;
+  let huboCamposFallidos = false;
 
   try{
     document.getElementById("loading").style.display = "flex";
@@ -3783,7 +3797,11 @@ async function savePdf(){
     const placa = cleanFilePart(fields.placa || "SINIESTRO");
     const fecha = cleanFilePart(formatDateForFile(fields.fechaSiniestro) || new Date().toISOString().slice(0,10));
     downloadBytes(bytes, `SINIESTRO_${placa}_${fecha}.pdf`);
+    // ASIS PLUS: ademas de descargarlo, se guarda en el caso (despues de
+    // cerrar el "Generando PDF", porque puede preguntar de que caso es).
+    pdfParaElCaso = { bytes, nombre: `SINIESTRO_${placa}_${fecha}.pdf` };
 
+    huboCamposFallidos = failed.length > 0;
     if(failed.length){
       showToast(`PDF generado, pero ${failed.length} campo(s) no se pudieron escribir. Revísalos.`);
     }else if(annex.size){
@@ -3798,6 +3816,12 @@ async function savePdf(){
     document.getElementById("loading").style.display = "none";
     document.querySelector("#loading h5").textContent = "Preparando formulario";
     document.querySelector("#loading p").textContent = "Cargando la plantilla y dejando todo listo para diligenciar.";
+  }
+
+  // ASIS PLUS: guardar en el caso. Si hubo campos que no se pudieron escribir,
+  // ese aviso manda: el del caso no lo tapa (queda en la linea de estado).
+  if(pdfParaElCaso && typeof guardarPdfEquidadEnCaso === "function"){
+    guardarPdfEquidadEnCaso(pdfParaElCaso.bytes, pdfParaElCaso.nombre, { noTapar: huboCamposFallidos });
   }
 }
 

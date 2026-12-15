@@ -25,6 +25,28 @@ const NOVEDADES_MAX_AVISO = 3;
 // De la más nueva a la más vieja.
 const NOVEDADES = [
   {
+    version: '2.43.0',
+    titulo: 'La declaración de Equidad queda guardada en el caso',
+    roles: ['asistente', 'gestor', 'admin'],
+    puntos: [
+      {
+        icono: '📄',
+        titulo: 'Guardar PDF ahora también lo guarda en el caso',
+        texto: 'En el <b>Formulario Equidad</b>, al tocar <b>Guardar PDF</b> el PDF se descarga en el teléfono como siempre <b>y además</b> queda guardado en el caso, en <b>Documentos del caso</b>, con la fecha, la hora y quién lo generó. Si lo generas varias veces, se guardan todas las versiones.'
+      },
+      {
+        icono: '🔎',
+        titulo: 'Abierto desde el menú, pregunta de qué caso es',
+        texto: 'Si abriste el formulario desde un caso, se guarda en ese caso sin preguntar nada. Si lo abriste desde el menú, sale <b>«¿De qué caso es?»</b> con los casos de esa placa. Si la placa del formulario no es la del caso, también te pregunta antes de guardar.'
+      },
+      {
+        icono: '📶',
+        titulo: 'Sin señal también',
+        texto: 'Sin señal, la declaración queda guardada en el teléfono y se sube sola al caso cuando vuelva la señal, igual que las fotos.'
+      }
+    ]
+  },
+  {
     version: '2.42.2',
     titulo: 'Las fotos se guardan sin preguntar',
     roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],

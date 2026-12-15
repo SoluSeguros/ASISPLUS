@@ -68,7 +68,9 @@ const ASSETS = [
   // y sin ella el formulario no sirve: el asistente la necesita en la vía,
   // justo donde no hay señal.
   './equidad/index.html',
-  './equidad/plantilla.pdf'
+  './equidad/plantilla.pdf',
+  // Guarda el PDF en el caso; sin señal lo deja en la cola de offline.js.
+  './equidad/guardar-en-caso.js?v=' + APP_VERSION
 ];
 
 // Librerías de terceros que el formulario de Equidad necesita para armar el
@@ -83,7 +85,11 @@ const EXTERNOS_EQUIDAD = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js',
   'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
-  'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js'
+  'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+  // Para guardar el PDF en el caso. Sin ella, abierto sin señal, el PDF igual
+  // queda en la cola y lo sube ASIS PLUS después; con ella lo sube la misma
+  // página en cuanto vuelve la señal.
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 ];
 
 // Instalación: precachear la carcasa (sin activar todavía).
@@ -118,7 +124,19 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    // Las librerías del formulario de Equidad se guardan al instalar, pero
+    // hasta ahora nunca se servían desde aquí: sin señal dependían de la caché
+    // del navegador. Primero la red, como siempre; la copia guardada solo
+    // cuando no hay red. Cualquier otra URL externa sigue yendo directo.
+    if (EXTERNOS_EQUIDAD.includes(req.url)) {
+      event.respondWith(
+        fetch(req).catch(() => caches.match(req, { ignoreVary: true })
+          .then(m => m || Response.error()))
+      );
+    }
+    return;
+  }
 
   // 'no-store' evita que el fetch pase por la caché HTTP del navegador: así, al
   // publicar una versión nueva, SIEMPRE se descargan los archivos frescos del
