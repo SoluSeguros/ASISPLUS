@@ -25,6 +25,18 @@ const NOVEDADES_MAX_AVISO = 3;
 // De la más nueva a la más vieja.
 const NOVEDADES = [
   {
+    version: '2.42.2',
+    titulo: 'Las fotos se guardan sin preguntar',
+    roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],
+    puntos: [
+      {
+        icono: '📷',
+        titulo: 'Sin «¿Qué es esta foto?»',
+        texto: 'Al tomar o elegir fotos del <b>tercero</b> ya no sale la ventana «¿Qué es esta foto?». Si agregas 15 fotos, se guardan las 15 de una vez, sin darle Aceptar a cada una. Lo mismo con las fotos del sitio tomadas con la cámara. Cada foto sigue quedando con fecha, hora y la marca de ASIS PLUS.'
+      }
+    ]
+  },
+  {
     version: '2.42.1',
     titulo: 'El valor estimado puede ser $ 0',
     roles: ['asistente', 'gestor', 'admin', 'seguridad_vial', 'reclamaciones'],

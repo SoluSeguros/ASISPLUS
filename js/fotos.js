@@ -146,12 +146,10 @@ async function procesarFotosSitio(archivos) {
   if (!caso) return;
   if (!caso.datos) caso.datos = {};
 
-  // Con una sola foto (cámara o galería con 1 elegida) se sigue preguntando la
-  // descripción. En lote (varias a la vez) NO: 45 diálogos seguidos bloquean
-  // la carga y hacen parecer que "no sube nada". En lote se puede describir
-  // cada foto después, desde la galería.
-  const esLote = validos.length > 1;
-  const descUnica = esLote ? '' : (window.prompt('Descripción de la foto (opcional):', '') || '').trim();
+  // No se pregunta la descripción al tomar la foto (ni siquiera con una sola):
+  // foto por foto con la cámara era un diálogo cada vez (pedido del 15/12/2026).
+  // Quien quiera describir una foto lo hace después, desde la galería.
+  const descUnica = '';
 
   let subidas = 0, encoladas = 0, fallidas = 0;
   mostrarProgresoFotos(0, validos.length);

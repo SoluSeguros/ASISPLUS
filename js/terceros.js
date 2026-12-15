@@ -485,7 +485,12 @@ function initFotosTercero() {
   }
 }
 
-/** Procesa fotos nuevas del tercero: pide descripción, marca de agua y las lista. */
+/**
+ * Procesa fotos nuevas del tercero: marca de agua y las lista.
+ * Ya NO pregunta "¿Qué es esta foto?": con 15 fotos eran 15 diálogos seguidos
+ * y había que darle Aceptar a cada uno (pedido del 15/12/2026). Se guardan
+ * directo, como las fotos del sitio. Las que ya tenían descripción la conservan.
+ */
 async function procesarFotosTercero(archivos) {
   if (!archivos || !archivos.length) return;
   const caso = state.casoActual || { datos: {} };
@@ -493,7 +498,7 @@ async function procesarFotosTercero(archivos) {
     showLoader(true);
     for (const file of archivos) {
       if (!file.type || !file.type.startsWith('image/')) continue;
-      const desc = (window.prompt('¿Qué es esta foto? (ej: cédula frente, licencia, daño lateral):', '') || '').trim();
+      const desc = '';
       const blob = await marcarAguaFoto(file, caso, desc); // reduce + marca de agua
       terceroFotosLibres.push({ blob, previewUrl: URL.createObjectURL(blob), desc });
     }
@@ -526,7 +531,7 @@ function renderFotosTercero() {
 
     const cap = document.createElement('div');
     cap.className = 'tercero-foto-cap';
-    cap.textContent = it.desc || 'Sin descripción';
+    cap.textContent = it.desc || `Foto ${i + 1}`;
     card.appendChild(cap);
 
     const del = document.createElement('button');
